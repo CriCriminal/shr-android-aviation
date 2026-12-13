@@ -290,6 +290,10 @@ A X B Y
 <!-- // AVIATION: redheli -->
 ### 🚁 Helicóptero rojo (redheli)
 
+**Pantalla táctil** · Con el juego cerrado, copia `art/cars/redheli.p3d` y `scripts/cars/redheli.con` en la carpeta activa del juego. Al cargar el nivel 1, el helicóptero sustituye al coche especial si no hay otro truco de vehículo activo. Para volver al coche original, retira uno de los dos archivos y reinicia.
+
+**Mando externo** · Con ambos archivos instalados también puedes usar el truco.
+
 - PlayStation · △ ✕ △ □
 - Xbox · Y A Y X
 - Nintendo · X B X Y

@@ -46,6 +46,7 @@
 #include <mission/gameplaymanager.h>
 
 #include <cheats/cheatinputsystem.h>
+#include <aviation/aviation.h> // AVIATION: Comprobar los archivos locales.
 
 #include <presentation/gui/ingame/guimanageringame.h>
 #include <presentation/gui/ingame/guiscreenhud.h>
@@ -702,10 +703,15 @@ void ParkedCarManager::AddFreeCar( const char* name, CarStartLocator* loc )
          name="dune_v";
 
     }
-    else if ( GetCheatInputSystem()->IsCheatEnabled( CHEAT_ID_HELICOPTER ) )
+#ifdef RAD_ANDROID
+    // AVIATION: El menú táctil no tiene gatillos. En el nivel 1 basta instalar los dos archivos.
+    else if ( (GetCheatInputSystem()->IsCheatEnabled(CHEAT_ID_HELICOPTER) ||
+               (!GetGameplayManager()->mIsDemo && GetGameplayManager()->GetCurrentLevelIndex() == RenderEnums::L1)) &&
+              aviation::HasHelicopterFiles() )
     {
-        name = "redheli"; // AVIATION: Modelo local del coche especial.
+        name = "redheli";
     }
+#endif
 
 
 

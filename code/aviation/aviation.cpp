@@ -6,6 +6,11 @@
 
 #include <array>
 #include <cstring>
+#include <cstdio>
+#include <string>
+#include <SDL.h>
+#include <SDL_system.h>
+#include <radfile.hpp>
 #include <android/log.h>
 #include <worldsim/redbrick/vehicle.h>
 #include <worldsim/vehiclecentral.h>
@@ -57,6 +62,26 @@ heli::Controls ReadControls(Vehicle* vehicle)
             std::clamp(controller->GetHandBrake() - controller->GetHorn(), -1.f, 1.f)};
 }
 } // namespace
+
+bool HasHelicopterFiles()
+{
+    const char* mode = SDL_getenv("SHAR_STORAGE_MODE");
+    const char* root = mode && std::strcmp(mode, "shared") == 0
+        ? radGetAndroidSharedStoragePath() : SDL_AndroidGetExternalStoragePath();
+    if (!root || !*root) return false;
+
+    for (const char* file : {"/art/cars/redheli.p3d", "/scripts/cars/redheli.con"}) {
+        auto* stream = std::fopen((std::string(root) + file).c_str(), "rb");
+        const bool readable = stream && std::fgetc(stream) != EOF;
+        if (stream) std::fclose(stream);
+        if (!readable) {
+            LOGI("Aviation missing or empty: %s", file);
+            return false;
+        }
+    }
+    LOGI("Aviation redheli ready");
+    return true;
+}
 
 bool IsHelicopterName(const char* name)
 {

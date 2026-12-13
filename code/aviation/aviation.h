@@ -4,6 +4,7 @@ class Vehicle;
 
 namespace aviation {
 #ifdef RAD_ANDROID
+bool HasHelicopterFiles();
 bool IsHelicopterName(const char* name);
 void OnVehicleInit(Vehicle* vehicle);
 void OnVehicleDestroyed(Vehicle* vehicle);

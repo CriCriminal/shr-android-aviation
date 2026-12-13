@@ -128,6 +128,13 @@ El contador de RenderManager.cpp:651 está dentro de una implementación comenta
 
 En PC pasaron flight_model y damage_model con Clang C++17. Se verificaron 33 secuencias únicas, el bit 32 independiente del bit 0 y, con dobles locales del controlador y el cuerpo físico, el ciclo de vuelo, el bloqueo de salida, un coche normal y los 30 estados simultáneos. Estos dobles no reproducen las colisiones del port.
 
-Para probar en Android, copiar desde el directorio CustomFiles del mod los archivos `art/cars/redheli.p3d` y `scripts/cars/redheli.con` con sus rutas relativas a la raíz de datos del juego. En el nivel 1, antes de cargar la zona del coche especial, entrar en Pausa → Opciones, mantener los dos botones superiores e introducir [la secuencia de redheli](../../CHEATS.md). Desactivar otros trucos de coche especial. Si ya está cargado, salir de la zona y volver para que se ejecute AddFreeCar.
+Para probar en Android, copiar desde el directorio CustomFiles del mod los archivos `art/cars/redheli.p3d` y `scripts/cars/redheli.con` con sus rutas relativas a la raíz de datos del juego. Reiniciar el juego y entrar al nivel 1. El helicóptero aparece en el punto del coche especial sin introducir un truco. Las combinaciones de CHEATS.md requieren mando externo.
 
 Subir con el freno de mano, soltarlo para mantener altura, avanzar con acelerador, retroceder con freno, girar con el volante y descender con el claxon. Verificar que no se puede salir en vuelo estacionario. Tras aterrizar, esperar a que se estabilice y bajar. Comprobar también un coche normal. Consultar `adb logcat -s SimpsonsHitAndRun:I` y buscar Aviation. Pendiente la prueba en el teléfono. Sin animación de rotores ni audio de helicóptero.
+
+<!-- // AVIATION: Revisión previa de la aparición sin mando. -->
+### Fase 2 · Acceso táctil
+
+En code/cheats/cheatinputhandler.cpp se requieren dos gatillos. Las zonas táctiles equivalentes de code/input/touch/touchhudsystem.cpp:503–510,1324–1341 solo se usan en el libro de estadísticas. Opciones carece de esa combinación. El HUD de vehículo ya incluye VehicleHandBrake y VehicleHorn.
+
+code/loading/locatorloader.cpp:254–274 entrega el punto del coche especial a ParkedCarManager::AddFreeCar al cargar la zona. Aprovechar esa selección en el nivel 1, después de los otros trucos de vehículos. Para comprobar los dos archivos locales usar la misma raíz que libs/radcore/src/radfile/sdl/sdldrive.cpp:408–429 y code/input/touch/touchassetextractor.cpp:20–28. Conservar el vehículo original si falta un archivo.
