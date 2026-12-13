@@ -1,0 +1,95 @@
+<!-- // AVIATION: Comprobaciones previas a la integración nativa. -->
+# Aviation · Fase 0
+
+Port [Carlox33, 2dca8ce7](https://github.com/Carlox33/The-Simpsons-Hit-and-Run-Android/tree/2dca8ce71e030413074d728a1df8bc0501ccbd45).
+Referencia de solo lectura [YoriRitsuko, aa971f1c](https://github.com/YoriRitsuko/Aviation/tree/aa971f1c5e3e51946eaaf7bf88f54edc5eed731c).
+Las rutas con prefijo `Aviation/` pertenecen a esa referencia. Los números de línea corresponden a estas revisiones.
+El aviso de `Aviation/LICENSE:1–21` se conserva íntegro en el original y debe acompañar al código al incorporarlo. `Aviation/ASSETS.md:3` separa los modelos, texturas, sonidos y capturas del código MIT.
+
+## 1. Compilación base y arranque
+
+El proyecto Gradle está en `android-project/`. Su `build.gradle:9` usa AGP 8.7.3 y `gradle/wrapper/gradle-wrapper.properties:3` selecciona Gradle 8.12. Usar JDK 17. En `app/build.gradle:7–24,43–69,93` figuran SDK 35, mínimo 24, NDK 28.2.13676358, CMake 4.1.2, PAL, ARMv7 y ARM64 y FFmpeg 6.0 por Prefab. `code/CMakeLists.txt:553–555` genera libmain.so.
+
+Hay tres variantes, `debug`, `release` y `releaseWithLogs`. La última hereda de release y habilita depuración, pero no fija firma ni define por sí sola RAD_DEBUG. Para la primera prueba usar `:app:assembleDebug` y comprobar el modo nativo. Conviene compilar en Windows por diferencias de mayúsculas como `code/worldsim/skidmarks/allskidmarks.cpp` (SkidMarkmanager.cpp frente a skidmarkmanager.cpp).
+
+El intento local se detuvo antes de Gradle por falta de Java. La [primera ejecución](https://github.com/CriCriminal/shr-android-aviation/actions/runs/49160057149) falló en checkDebugAarMetadata por falta de FFmpeg 6.0. El repositorio de [leleliu008](https://github.com/leleliu008/ndk-pkg-prefab-aar-maven-repo/releases/tag/2023.08.14.00.12) indicado por Carlox33 contiene el AAR y el POM exactos. Se comprobó el SHA-256 y la carpeta superior que debe omitirse al extraer en mavenLocal (android-project/build.gradle:19–24).
+
+Pendiente validar el APK en Android con datos propios de PC (ver `INSTALLATION.md:15–45`). Conservar una copia de datos y partidas antes de cambiar de firma. El paquete sigue siendo `com.c4rlox.simpsons`. Las claves de prueba de Actions son temporales y pueden cambiar entre ejecuciones.
+
+Para probar, descomprimir el artefacto y usar `adb install app-debug.apk` en una instalación limpia. Abrir una vez y copiar los datos PAL propios a la carpeta creada por la app. En `android-project/app/src/main/java/com/c4rlox/simpsons/`, `SimpsonsActivity.java:207–211` y `SHARStoragePaths.java:12,38` eligen entre Android/data/com.c4rlox.simpsons/files y c4rloxSimpsons en el volumen activo. Probar inicio, selección de idioma, conducción y salida del vehículo. Registrar modelo, versión de Android, ruta y resultado.
+
+## 2. Archivos sueltos y RCF
+
+- `code/main/win32main.cpp:109–125,314–349` inicializa las opciones también en Android. `CMakeLists.txt:142–151` define RAD_DEBUG para Debug, RAD_RELEASE en otros modos. `code/main/commandlineoptions.cpp:69–79,142–155` activa CLO_CD_FILES_ONLY en RAD_RELEASE. CDFILES lo activa y HOSTFILES lo desactiva.
+- `code/loading/cementfilehandler.cpp:89–102` elige BeforeDrive con ese indicador y AfterDrive sin él. `libs/radcore/src/radfile/common/requests.cpp:450–506` busca en ese orden, con el disco en medio. Por defecto se espera que en Debug gane el archivo suelto y en RAD_RELEASE gane una entrada homónima del RCF. Un archivo nuevo sin entrada puede cargarse en ambos. El registro de `scripts.rcf` está en `code/sound/soundrenderer/soundrenderingmanager.cpp:766`.
+- `libs/radcore/src/radfile/sdl/sdldrive.cpp:408–429,599–647,1060–1067` elige la raíz, convierte barras inversas en / y conserva la caja del nombre. Usar la ortografía exacta. `code/worldsim/vehiclecentral.cpp:917–932` pide `scripts/cars/<nombre>.con` salvo que se indique otro fichero. `code/worldsim/parkedcars/parkedcarmanager.cpp:727–729` pide `art/cars/<nombre>.p3d`.
+- Prueba pendiente en el teléfono. Iniciar sin cambios y conducir en el nivel 1. Guardar el original, poner una copia propia de `scripts/cars/homer_v.con` en la raíz activa, bajar temporalmente SetTopSpeedKmh a 25 y reiniciar. Comparar velocidad y `adb logcat -s SimpsonsHitAndRun:I AndroidRuntime:E` con la primera partida. Buscar la ruta y `access(R_OK)=0`. El mensaje de intento de apertura por sí solo no confirma la lectura. Restaurar la copia y verificar la velocidad normal. Si el RCF gana, evaluar una búsqueda limitada a mods antes de cambiar la prioridad global.
+
+## 3. Gravedad
+
+`code/worldsim/worldphysicsmanager.cpp:100,238` usa metros y gravedad Y de −1600 cm/s². `libs/sim/simcommon/simutility.cpp:103–104` da escala 0,01 y `simenvironment.cpp:144–148` aplica la conversión. El resultado es −16 m/s². Coincide en magnitud con la compensación positiva de `Aviation/src/flight_model.hpp:8–9,140`.
+
+## 4. Tiempo
+
+`code/worldsim/worldphysicsmanager.cpp:1164,1202–1210,1239–1243,1519` convierte milisegundos a segundos y reparte el intervalo en subpasos. `code/worldsim/vehiclecentral.cpp:1597–1608` pasa cada dt a `code/worldsim/redbrick/vehicle.cpp:2201–2222`. Pasarlo en segundos, sin volver a dividirlo. `Aviation/src/flight_model.hpp:95` ya limita a 0–0,066 s. No alterar el reloj del vehículo.
+
+## 5. Correspondencia de Vehicle
+
+Comparación de `Aviation/src/heli.cpp:44–71,669,699–702,719–756` con `code/worldsim/redbrick/vehicle.h`. Los offsets son del ejecutable x86. Para ARM se usarán nombres y métodos. El orden de las nueve entradas se deduce de las declaraciones y se debe validar al probar los controles.
+
+| Offset PC | Miembro o acceso del port | Línea de vehicle.h |
+|---|---|---|
+| 0xa4 | mVehicleType | 105 |
+| 0xb4 | mGeometryVehicle | 133 |
+| 0xb8 | mTransform, filas 0/1/2/3 para derecha, arriba, frente y posición | 135–138 |
+| 0xf8 | mName | 143 |
+| 0x1a1 | mDrawVehicle | 291 |
+| 0x1a4 | mGas | 306 |
+| 0x1a8 | mLastGas | 307 |
+| 0x1ac | mDeltaGas | 308 |
+| 0x1b0 | mBrake | 309 |
+| 0x1b4 | mWheelTurnAngle | 310 |
+| 0x1b8 | mWheelTurnAngleInputValue | 311 |
+| 0x1bc | mReverse | 312 |
+| 0x1c0 | mEBrake | 313 |
+| 0x1dc | mUnmodifiedInputWheelTurnAngle | 327 |
+| 0x1f6 | mAirBorn | 389 |
+| 0x264 | mUserDrivingCar / IsUserDrivingCar() | 438–439 |
+| 0x2b8 | mDesignerParams.mDpMass / GetMass() | 527,663 |
+| 0x2ec | mDesignerParams.mHitPoints (máximo) | 547,617 |
+| 0x494 | mVehicleDestroyed / IsVehicleDestroyed() | 798–800 |
+| 0x496 | mAlreadyPlayedExplosion | 803 |
+| 0x4a0 | mHitPoints (actual) | 810 |
+| 0x4a4 | mVehicleCanSustainDamage | 811 |
+| 0x4a8 | mSimStateArticulated / GetSimState() | 349,827 |
+
+El estabilizador se activa en vuelo en `code/worldsim/redbrick/physicslocomotion.cpp:1255–1257,1323`. La salida voluntaria usa varias transiciones en `code/ai/state.cpp:359–421`. El paso directo bajo 30 km/h permite intentar salir durante el vuelo estacionario. Distinguirlo de la salida por destrucción en las líneas 333–341.
+
+Para la altura usar `Vehicle::GetGroundY()` (`code/worldsim/redbrick/vehicle.h:231`, `vehicle.cpp:2397–2438`). En vuelo promedia las cuatro intersecciones guardadas. `GetTerrainIntersect` en `vehicle.cpp:4108–4113` devuelve la propia posición del vehículo, lo que daría altura cero. Si falla una consulta, la caché puede quedar desactualizada (`physicslocomotion.cpp:1723–1766`). Se puede validar con `code/render/IntersectManager/IntersectManager.cpp:1249–1265` y el indicador de plano encontrado. Aviation contempla suelo desconocido en `Aviation/src/flight_model.hpp:96–104`.
+
+## 6. Velocidades y momento angular
+
+En `Aviation/src/heli.cpp:719–756` se escribe el estado y se sincroniza después. El equivalente funcional de 0x517b40 se puede llamar por la API pública. Rutas relativas a `libs/sim/`.
+
+1. Usar el estado raíz activo. `simcommon/simstatearticulated.hpp:40–49,79–85` y `simcommon/simstatearticulated.cpp:694–713` distinguen raíz y articulaciones. Verificar estado, objeto y masa inversa no nula.
+2. Pasar a `sim::simSimulationCtrl` y comprobar el resultado. `simcommon/simstate.cpp:240–262` sincroniza y despierta solo al cambiar de modo. Si ya estaba en simulación y dormido, considerar `WakeUp()` (simcommon/simulatedobject.hpp:43).
+3. Asignar por referencia `GetLinearVelocity()` y `GetAngularVelocity()` (simcommon/simstate.hpp:82–108, equivalentes de 0x50, 0x5c, 0x6c y 0x70 para velocidades, control y objeto).
+4. Llamar después a `state->GetSimulatedObject()->SyncSimObj(false)`. El método de SimState es protegido (simcommon/simstate.hpp:136–145) y delega exactamente así (simcommon/simstate.cpp:326–330). La interfaz pública usa true por defecto (simcommon/simulatedobject.hpp:29). Omitir false borraría las velocidades. `simphysics/physicsobject.cpp:204–235,413–426` recalcula L = Iω y luego integra el par para recuperar ω. Validar en fase 2 que el siguiente subpaso conserva la orden.
+
+## 7. C++
+
+Ni `CMakeLists.txt:126–155` ni el objetivo de `code/CMakeLists.txt:553–578` fijan CMAKE_CXX_STANDARD. Java 11 en Gradle no determina el dialecto de Clang. `Aviation/src/flight_model.hpp:59,95` requiere std::clamp. Verificar __cplusplus con el compilador NDK del build. Si es inferior a 201703L, usar un clamp local en la fase 1 sin cambiar el estándar del motor.
+
+## 8. Cámaras
+
+`Aviation/assets/build_asset.py:34–35,247` y `Aviation/package/Red Helicopter/CustomCarSupport.ini:3` usan 97 y 353. `code/loading/cameradataloader.cpp:94–111` registra chunks FOLLOWCAM por ID. `code/camera/followcam.h:89–92` y `followcam.cpp:73,516–539` buscan GetID() + 256 × tipo (cerca 0, lejos 1). `code/camera/supercamcentral.cpp:2384–2395` devuelve NULL si falta. En ese caso SetTarget emite un aviso y conserva los parámetros anteriores o iniciales.
+
+`code/worldsim/redbrick/vehicle.cpp:3945–3947` devuelve mVehicleID. `vehicleinit.cpp:97,817–1264` parte de INVALID y no reconoce redheli. `code/constants/vehicleenum.h:163–167` termina en REDBRICK, NUM_VEHICLES e INVALID. Los chunks solos no solucionan la asociación. Resolver el ID de cámara para redheli sin usar 97 como índice general de vehículos.
+
+Verificación del fichero local `Aviation/package/Red Helicopter/CustomFiles/art/cars/redheli.p3d` en lectura. Se recorrieron 421 chunks respetando sus longitudes. Los dos de tipo 0x03000100 (`code/constants/srrchunks.h:34`) comienzan en los bytes 142023 y 142063, con IDs 97 y 353. El archivo contiene los nombres mainRotor, tailRotor, aviationMainTip y aviationTailTip. Queda por comprobar la carga en Android.
+
+## 9. Truco de aparición
+
+La búsqueda de CHEAT_ID_RC_CAR en code da tres sitios. En `code/cheats/cheats.h:28–78` se declara el ID, en `code/cheats/cheats.cpp:118–122,273` se registra una secuencia de cuatro entradas y en `code/worldsim/parkedcars/parkedcarmanager.cpp:695–729` AddFreeCar selecciona dune_v y solicita el modelo. Para redheli habrá que usar una secuencia libre, respetar la prioridad de la cadena y documentar los mandos en `CHEATS.md:290,641,990,1340`. Revisar el límite de 32 bits y los desplazamientos de `code/cheats/cheatinputsystem.cpp:311–315,342` antes de añadir un ID.
+
+El recuento del enum, incluidos sus dos alias, da 32 valores activos (0–31). El siguiente ID sería 32, fuera de CHEATBITMASK. Para la fase 2, ampliar la máscara y usar un operando del mismo ancho en los tres desplazamientos. Revisar también DisableAllCheats (`code/cheats/cheatinputsystem.cpp:359–374`) y la paginación de `code/presentation/gui/frontend/guiscreenoptions.cpp:246,557`. No se cambió el registro de trucos en esta fase.
