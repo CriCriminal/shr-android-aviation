@@ -47,3 +47,12 @@ APKs/
 # OS files
 .DS_Store
 Thumbs.db
+
+# // AVIATION: Recursos locales del juego y del mod
+*.p3d
+*.rcf
+*.wav
+*.blend
+*.con
+*.mfk
+aviation-assets/
