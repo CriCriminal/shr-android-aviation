@@ -308,11 +308,11 @@ CheatInputSystem::SetCheatEnabled( eCheatID cheatID, bool enable )
     //
     if( enable )
     {
-        s_cheatsEnabled |= (1 << cheatID);
+        s_cheatsEnabled |= (1ULL << cheatID); // AVIATION: Máscara de 64 bits.
     }
     else
     {
-        s_cheatsEnabled &= ~(1 << cheatID);
+        s_cheatsEnabled &= ~(1ULL << cheatID); // AVIATION: Máscara de 64 bits.
     }
 
     // notify registered clients that valid cheat code has been entered
@@ -339,7 +339,7 @@ CheatInputSystem::SetCheatEnabled( eCheatID cheatID, bool enable )
 bool
 CheatInputSystem::IsCheatEnabled( eCheatID cheatID ) const
 {
-    return ((s_cheatsEnabled & (1 << cheatID)) > 0);
+    return ((s_cheatsEnabled & (1ULL << cheatID)) > 0); // AVIATION: Máscara de 64 bits.
 }
 
 //===========================================================================
@@ -358,7 +358,7 @@ CheatInputSystem::IsCheatEnabled( eCheatID cheatID ) const
 void
 CheatInputSystem::DisableAllCheats()
 {
-    for( int cheatID = 0; cheatID < MAX_NUM_CHEATS; cheatID++ )
+    for( int cheatID = 0; cheatID < NUM_CHEATS; cheatID++ ) // AVIATION: Recorrer solo los IDs definidos.
     {
         eCheatID id = static_cast<eCheatID>( cheatID );
 

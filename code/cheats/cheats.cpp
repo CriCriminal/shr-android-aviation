@@ -120,6 +120,13 @@ static const Cheat REGISTERED_CHEATS[] =
         { CHEAT_INPUT_0, CHEAT_INPUT_0, CHEAT_INPUT_3, CHEAT_INPUT_3 },
         "Special RC Car"
     },
+#ifdef RAD_ANDROID
+    {   // AVIATION: Triángulo, cruz, triángulo, cuadrado.
+        CHEAT_ID_HELICOPTER,
+        { CHEAT_INPUT_3, CHEAT_INPUT_0, CHEAT_INPUT_3, CHEAT_INPUT_2 },
+        "Red Helicopter"
+    },
+#endif
     {
         CHEAT_ID_INVINCIBLE_CAR,
         { CHEAT_INPUT_3, CHEAT_INPUT_0, CHEAT_INPUT_3, CHEAT_INPUT_0 },

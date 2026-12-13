@@ -287,6 +287,15 @@ A X B Y
 
 ---
 
+<!-- // AVIATION: redheli -->
+### 🚁 Helicóptero rojo (redheli)
+
+- PlayStation · △ ✕ △ □
+- Xbox · Y A Y X
+- Nintendo · X B X Y
+
+---
+
 ### 🤖 Coche RC especial (nuevo truco exclusivo de la version android )
 
 **PlayStation**  
@@ -635,6 +644,15 @@ B Y A X
 
 **Nintendo**  
 A X B Y
+
+---
+
+<!-- // AVIATION: redheli -->
+### 🚁 Red helicopter (redheli)
+
+- PlayStation · △ ✕ △ □
+- Xbox · Y A Y X
+- Nintendo · X B X Y
 
 ---
 
@@ -987,6 +1005,15 @@ A X B Y
 
 ---
 
+<!-- // AVIATION: redheli -->
+### 🚁 Hélicoptère rouge (redheli)
+
+- PlayStation · △ ✕ △ □
+- Xbox · Y A Y X
+- Nintendo · X B X Y
+
+---
+
 ### 🤖 Voiture RC spéciale (Nouveau cheat exclusif de la version Android)
 
 **PlayStation**  
@@ -1334,6 +1361,15 @@ B Y A X
 
 **Nintendo**  
 A X B Y
+
+---
+
+<!-- // AVIATION: redheli -->
+### 🚁 Roter Hubschrauber (redheli)
+
+- PlayStation · △ ✕ △ □
+- Xbox · Y A Y X
+- Nintendo · X B X Y
 
 ---
 

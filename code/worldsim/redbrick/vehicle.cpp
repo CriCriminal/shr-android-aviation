@@ -41,6 +41,7 @@
 //========================================
 
 #include <worldsim/redbrick/vehicle.h>
+#include <aviation/aviation.h> // AVIATION: API de vuelo.
 
 #include <worldsim/worldphysicsmanager.h>
 
@@ -2200,6 +2201,7 @@ void Vehicle::TurboOnHorn()
 //=============================================================================
 void Vehicle::Update(float dt)
 {
+    if (mIsHelicopter) aviation::BeforeVehicleUpdate(this); // AVIATION: Reservar los mandos para vuelo.
     // Update gas, if the change in gas is significant
     
     if(mLocoSwitchedToPhysicsThisFrame)
@@ -2381,6 +2383,7 @@ void Vehicle::Update(float dt)
     
     }  
 
+    if (mIsHelicopter) aviation::AfterVehicleUpdate(this, dt); // AVIATION: Aplicar la orden de vuelo.
 }
 
 

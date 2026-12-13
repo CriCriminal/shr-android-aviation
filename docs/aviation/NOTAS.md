@@ -113,3 +113,21 @@ Clang 23.1.7 para Windows x86_64 compiló las cuatro cabeceras y `code/aviation/
 [Actions #7](https://github.com/CriCriminal/shr-android-aviation/actions/runs/49168248504) compiló el APK PAL Debug de `a3ff937e` y verificó firma, ARMv7 y ARM64. El usuario confirmó que el juego funciona en su teléfono. No se ha confirmado por separado la prueba de prioridad de archivos sueltos.
 
 En `code/render/RenderManager/RenderManager.cpp:651–689`, el bloque Android Debug dibuja los FPS en verde antes de EndFrame. Se puede desactivar solo ese bloque y conservar los registros, la prioridad de archivos y la variante probada.
+
+<!-- // AVIATION: Lectura previa del prototipo volable. -->
+## Fase 2 · Prototipo volable
+
+- `Aviation/src/heli.cpp:655–756` guarda los mandos antes de limpiar nueve campos y aplica la orden después del update del motor. `code/aviation/flight_model.hpp` inicia el vuelo con colectivo positivo y lo termina tras 0,22 s de contacto estable. En esta fase se omiten rotores, audio, daños adicionales y piloto automático.
+- `worldsim/redbrick/vehicle.h` expone el nombre, la matriz, los mandos y el estado. `vehicleinit.cpp:280,410–413` inicializa las banderas y copia el nombre. `vehicle.cpp:2201–2383` normaliza arriba y frente y actualiza la colisión. GetGroundY usa las ruedas o la caché del terreno. Aplicar las velocidades según el punto 6 de fase 0 con SyncSimObj(false). Liberar el estado al abandonar el vehículo o destruirlo.
+- `worldsim/worldphysicsmanager.cpp:1229–1243,1519` llama a PreSubstepUpdate una vez antes del bucle de física. `vehiclecentral.cpp:1432–1562` lee los mandos y reacciona al claxon. El claxon no se guarda en Vehicle. Leer el controlador en cada subpaso para conservar la entrada y evitar el salto y el evento del claxon al descender. `humanvehiclecontroller.cpp:167–318` expone acelerador, freno, giro, freno de mano y claxon.
+- `physicslocomotion.cpp:1323` corrige la inclinación. `ai/state.cpp:333–455` separa la expulsión por destrucción de la salida voluntaria. Bloquear la segunda antes del selector de estados para evitar que el frenado de salida active el colectivo.
+- `cheats/cheats.h:28–78` ya usa los bits 0–31. Ampliar máscara y desplazamientos en `cheatinputsystem.cpp:311–342`. DisableAllCheats recorre la máscara y `guiscreenoptions.cpp:245–252,548–557` pagina con NUM_CHEATS. La secuencia 3,0,3,2 está libre en `cheats.cpp`. Seguir el orden de `worldsim/parkedcars/parkedcarmanager.cpp:695–729` y las equivalencias de `CHEATS.md`. El P3D y el CON de redheli se instalan localmente, fuera del repositorio.
+
+<!-- // AVIATION: Pruebas y uso del prototipo. -->
+### Pruebas de fase 2
+
+En PC pasaron flight_model y damage_model con Clang C++17. Se verificaron 33 secuencias únicas, el bit 32 independiente del bit 0 y, con dobles locales del controlador y el cuerpo físico, el ciclo de vuelo, el bloqueo de salida, un coche normal y los 30 estados simultáneos. Estos dobles no reproducen las colisiones del port.
+
+Para probar en Android, copiar desde el directorio CustomFiles del mod los archivos `art/cars/redheli.p3d` y `scripts/cars/redheli.con` con sus rutas relativas a la raíz de datos del juego. En el nivel 1, antes de cargar la zona del coche especial, entrar en Pausa → Opciones, mantener los dos botones superiores e introducir [la secuencia de redheli](../../CHEATS.md). Desactivar otros trucos de coche especial. Si ya está cargado, salir de la zona y volver para que se ejecute AddFreeCar.
+
+Subir con el freno de mano, soltarlo para mantener altura, avanzar con acelerador, retroceder con freno, girar con el volante y descender con el claxon. Verificar que no se puede salir en vuelo estacionario. Tras aterrizar, esperar a que se estabilice y bajar. Comprobar también un coche normal. Consultar `adb logcat -s SimpsonsHitAndRun:I` y buscar Aviation. Pendiente la prueba en el teléfono. Sin animación de rotores ni audio de helicóptero.

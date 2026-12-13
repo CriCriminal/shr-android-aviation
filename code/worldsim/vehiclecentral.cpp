@@ -1527,7 +1527,8 @@ void VehicleCentral::PreSubstepUpdate( float dt )
                 test = vController->GetHandBrake();
                 vehicle->SetEBrake(test, dt);
                 
-                if( GetCheatInputSystem()->IsCheatEnabled(CHEAT_ID_CAR_JUMP_ON_HORN) && 
+                // AVIATION: El claxon controla el descenso, sin salto ni bocina.
+                if( !vehicle->mIsHelicopter && GetCheatInputSystem()->IsCheatEnabled(CHEAT_ID_CAR_JUMP_ON_HORN) &&
                     vehicle == GetAvatarManager()->GetAvatarForPlayer(0)->GetVehicle() )    //   vehicle->mVehicleType == VT_USER )
                 {
                     test = vController->GetHorn( );
@@ -1537,7 +1538,7 @@ void VehicleCentral::PreSubstepUpdate( float dt )
                     }
                 }
 
-                if( vController->GetHorn() > 0.0f )
+                if( !vehicle->mIsHelicopter && vController->GetHorn() > 0.0f ) // AVIATION: Descenso.
                 {
                     // Only the player vehicle's controller uses Set/GetHorn. 
                     // AI cars never at any time set the Horn value. 

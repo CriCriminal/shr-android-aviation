@@ -40,6 +40,7 @@
 //========================================
 
 #include <worldsim/redbrick/vehicle.h>
+#include <aviation/aviation.h> // AVIATION: API de vuelo.
 #include <worldsim/worldobject.h>
 
 #include <worldsim/worldphysicsmanager.h>
@@ -277,6 +278,7 @@ Vehicle::Vehicle() :
     
     mDoingJumpBoost = false;
     
+    mIsHelicopter = false; // AVIATION: Se identifica al copiar el nombre.
     mNoSkid = false;    // only true for frink's hovering vehicles (also the ghost ship)
     mNoFrontSkid = false; // only true for the rocket car
 
@@ -409,6 +411,7 @@ bool Vehicle::Init( const char* name, SimEnvironment* se, VehicleLocomotionType 
     GameMemoryAllocator gma = GetGameplayManager()->GetCurrentMissionHeap();
     mName = new(gma)char[strlen(name)+1];
     strcpy( mName, name );
+    aviation::OnVehicleInit(this); // AVIATION: Detectar redheli.
     
     CollisionEntityDSG::SetName(mName);    
 
@@ -1377,6 +1380,7 @@ void Vehicle::SetupRadDebugWatchStuff()
 //=============================================================================
 Vehicle::~Vehicle()
 {
+    if (mIsHelicopter) aviation::OnVehicleDestroyed(this); // AVIATION: Liberar el estado.
     if(GetGameplayManager()->GetCurrentVehicle() == this)
     {
         GetGameplayManager()->UnregisterVehicleHUDIcon();

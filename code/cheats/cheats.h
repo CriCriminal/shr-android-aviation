@@ -25,7 +25,7 @@
 // Forward References
 //===========================================================================
 
-typedef unsigned int CHEATBITMASK;
+typedef unsigned long long CHEATBITMASK; // AVIATION: El helicóptero ocupa el bit 32.
 
 const unsigned int MAX_NUM_CHEATS = sizeof( CHEATBITMASK ) * 8;
 
@@ -74,6 +74,7 @@ enum eCheatID
     CHEAT_ID_SHOW_TREE,
     CHEAT_ID_TRIPPY,
     CHEAT_ID_DISABLE_ALL_CHEATS,
+    CHEAT_ID_HELICOPTER, // AVIATION: Conservar todos los IDs anteriores.
 
     NUM_CHEATS
 };

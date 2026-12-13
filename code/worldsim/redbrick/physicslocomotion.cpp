@@ -14,6 +14,7 @@
 #include <simphysics/articulatedphysicsobject.hpp>
 #include <worldsim/redbrick/physicslocomotion.h>
 #include <worldsim/redbrick/vehicle.h>
+#include <aviation/aviation.h> // AVIATION: API de vuelo.
 #include <worldsim/redbrick/wheel.h>
 #include <worldsim/worldphysicsmanager.h>
 
@@ -1322,6 +1323,7 @@ void PhysicsLocomotion::Update(float dt)
 //=============================================================================
 void PhysicsLocomotion::DurangoStyleStabilizer(float dt)
 {
+    if (aviation::UsesHelicopterAttitude(mVehicle)) return; // AVIATION: El modelo controla la inclinación.
     // assume airborn
     
     rmt::Vector up = GetWorldPhysicsManager()->mWorldUp;

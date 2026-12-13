@@ -494,6 +494,7 @@ public:
     bool mDoingBurnout;
     void SetGeometryVehicleWheelSmokeLevel();
 
+    bool mIsHelicopter; // AVIATION: Identifica los modelos de vuelo.
     bool mNoSkid;   // just to flag frinks hovering vehilces...
     bool mNoFrontSkid; // For the rocket car and other vehicles that can only skid using 
     //  the back two wheels

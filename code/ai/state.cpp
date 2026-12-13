@@ -34,6 +34,7 @@
 #include <events/eventmanager.h>
 #include <events/eventenum.h>
 #include <worldsim/redbrick/vehicle.h>
+#include <aviation/aviation.h> // AVIATION: API de vuelo.
 #include <worldsim/redbrick/vehiclecontroller/vehiclecontroller.h>
 #include <worldsim/redbrick/vehiclecontroller/vehiclemappable.h>
 #include <worldsim/redbrick/vehiclecontroller/humanvehiclecontroller.h>
@@ -356,6 +357,12 @@ void InCar::Update( float timeins )
     if( GetGameFlow()->GetCurrentContext() != CONTEXT_SUPERSPRINT )
     {
 
+        // AVIATION: Bloquear toda salida voluntaria en vuelo, incluso a velocidad cero.
+        if (aviation::BlocksExit(pVehicle))
+        {
+            m_GetOutState = GETOUT_NONE;
+        }
+        else
         switch(m_GetOutState)
         {
             case GETOUT_NONE:
@@ -413,7 +420,8 @@ void InCar::Update( float timeins )
                             rAssert(dynamic_cast<HumanVehicleController*>(controller));
                             static_cast<HumanVehicleController*>(controller)->GetMappable()->GetButton(VehicleMappable::Gas)->SetValue(0.0f);
                             static_cast<HumanVehicleController*>(controller)->GetMappable()->GetButton(VehicleMappable::Brake)->SetValue(0.0f);
-                            static_cast<HumanVehicleController*>(controller)->GetMappable()->GetButton(VehicleMappable::HandBrake)->SetValue(1.0f);
+                            if (!pVehicle->mIsHelicopter) // AVIATION: Evitar despegue al salir.
+                                static_cast<HumanVehicleController*>(controller)->GetMappable()->GetButton(VehicleMappable::HandBrake)->SetValue(1.0f);
                         }
 
                         mpCharacter->GetTargetVehicle()->mGeometryVehicle->HideBrakeLights();
@@ -450,7 +458,8 @@ void InCar::Update( float timeins )
         {
             rAssert(dynamic_cast<HumanVehicleController*>(controller));
             static_cast<HumanVehicleController*>(controller)->GetMappable()->GetButton(VehicleMappable::Gas)->SetValue(0.0f);
-            static_cast<HumanVehicleController*>(controller)->GetMappable()->GetButton(VehicleMappable::HandBrake)->SetValue(1.0f);
+            if (!pVehicle->mIsHelicopter) // AVIATION: Evitar despegue al salir.
+                static_cast<HumanVehicleController*>(controller)->GetMappable()->GetButton(VehicleMappable::HandBrake)->SetValue(1.0f);
         }
     }
 

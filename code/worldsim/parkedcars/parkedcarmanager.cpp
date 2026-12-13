@@ -702,6 +702,10 @@ void ParkedCarManager::AddFreeCar( const char* name, CarStartLocator* loc )
          name="dune_v";
 
     }
+    else if ( GetCheatInputSystem()->IsCheatEnabled( CHEAT_ID_HELICOPTER ) )
+    {
+        name = "redheli"; // AVIATION: Modelo local del coche especial.
+    }
 
 
 
