@@ -112,4 +112,4 @@ Clang 23.1.7 para Windows x86_64 compiló las cuatro cabeceras y `code/aviation/
 
 [Actions #7](https://github.com/CriCriminal/shr-android-aviation/actions/runs/49168248504) compiló el APK PAL Debug de `a3ff937e` y verificó firma, ARMv7 y ARM64. El usuario confirmó que el juego funciona en su teléfono. No se ha confirmado por separado la prueba de prioridad de archivos sueltos.
 
-En `code/render/RenderManager/RenderManager.cpp:651–689`, el bloque Android Debug dibuja los FPS en verde antes de EndFrame. Se puede desactivar solo ese bloque y conservar los registros, la prioridad de archivos y la variante probada.
+El contador de RenderManager.cpp:651 está dentro de una implementación comentada. La función activa llama a RENDER_PROFILER en la línea 818. En code/debug/profiler.cpp:46–54,213,411–472, sDisplay controla la tabla verde Game Time y la recogida de muestras. Desactivarlo por defecto en Android conserva los registros de vuelo y la variante Debug.

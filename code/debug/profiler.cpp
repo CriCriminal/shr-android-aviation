@@ -49,7 +49,11 @@ int Profiler::sBlue = 0;
 int Profiler::sPage = 0;
 int Profiler::sLeftOffset = 0;
 int Profiler::sTopOffset = 0;
+#ifdef RAD_ANDROID // AVIATION: Ocultar la tabla verde de rendimiento en Android.
+bool Profiler::sDisplay = false;
+#else
 bool Profiler::sDisplay = true;
+#endif
 bool Profiler::sDumpToOutput = true;
 bool Profiler::sEnableCollection = true;
 
