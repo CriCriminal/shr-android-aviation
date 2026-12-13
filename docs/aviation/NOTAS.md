@@ -106,3 +106,10 @@ Base de trabajo `feature/aviation-f0` en `0b4b6682`. Los APK de la fase 0 se com
 ### Pruebas en PC
 
 Clang 23.1.7 para Windows x86_64 compiló las cuatro cabeceras y `code/aviation/aviation.cpp` con C++17, `-Wall -Wextra -Werror`. Tanto `flight_model` como `damage_model` terminaron con código 0 al compilar con `-O2`. Las cabeceras y la licencia coinciden byte por byte con el original. En las pruebas solo se adaptaron los includes y se añadió la marca de Aviation. Los comandos de reproducción están en [el README de la biblioteca](../../code/aviation/README.md).
+
+<!-- // AVIATION: Validación en teléfono y revisión previa del contador de FPS. -->
+### Validación de la fase 1 en Android
+
+[Actions #7](https://github.com/CriCriminal/shr-android-aviation/actions/runs/49168248504) compiló el APK PAL Debug de `a3ff937e` y verificó firma, ARMv7 y ARM64. El usuario confirmó que el juego funciona en su teléfono. No se ha confirmado por separado la prueba de prioridad de archivos sueltos.
+
+En `code/render/RenderManager/RenderManager.cpp:651–689`, el bloque Android Debug dibuja los FPS en verde antes de EndFrame. Se puede desactivar solo ese bloque y conservar los registros, la prioridad de archivos y la variante probada.

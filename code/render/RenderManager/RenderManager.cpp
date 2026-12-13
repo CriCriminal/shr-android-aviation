@@ -648,7 +648,8 @@ void RenderManager::ContextUpdate( unsigned int iElapsedTime )
 
         GetGame()->SetTime( time );
     }
-#if defined(RAD_ANDROID) && defined (RAD_DEBUG)
+// AVIATION: Ocultar los FPS en Android salvo que se habiliten al compilar.
+#if defined(RAD_ANDROID) && defined(RAD_DEBUG) && defined(AVIATION_SHOW_FPS)
 {
 	if(!p3d::display || !p3d::pddi){
 		// NO HACER NADA. MUCHO OJO ESTO SIN EL IF ELSE DE ARRIBA HA PROVOCADO CRASH EN 32 bits, el codigo de este juego es poco estable me parece
