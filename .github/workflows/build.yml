@@ -1,0 +1,63 @@
+# // AVIATION: Compilación del port PAL sin datos del juego ni recursos del mod.
+name: Android APK
+on:
+  push:
+    branches: [master, 'feature/aviation*']
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: Variante para el teléfono
+        type: choice
+        options: [Debug, ReleaseWithLogs]
+        default: Debug
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    env:
+      VARIANT: ${{ inputs.variant || 'Debug' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Instalar herramientas de Android
+        run: |
+          & "$env:ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager.bat" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;4.1.2"
+      - name: Compilar APK de prueba
+        working-directory: android-project
+        run: |
+          $sign = @()
+          if ($env:VARIANT -eq 'ReleaseWithLogs') {
+            # // AVIATION: Firma temporal de prueba para la variante sin firma del port.
+            $key = "$env:RUNNER_TEMP/test.jks"
+            keytool -genkeypair -keystore $key -storepass android -keypass android -alias androiddebugkey -keyalg RSA -validity 90 -dname "CN=Android Debug"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $sign = @("-Pandroid.injected.signing.store.file=$key", "-Pandroid.injected.signing.store.password=android", "-Pandroid.injected.signing.key.alias=androiddebugkey", "-Pandroid.injected.signing.key.password=android")
+          }
+          .\gradlew.bat ":app:assemble$env:VARIANT" --no-daemon --stacktrace @sign
+      - name: Verificar firma y bibliotecas ARM
+        run: |
+          $apk = @(Get-ChildItem android-project/app/build/outputs/apk -Recurse -Filter *.apk)
+          if ($apk.Count -ne 1) { throw "Se esperaba un APK" }
+          & "$env:ANDROID_HOME/build-tools/35.0.0/apksigner.bat" verify $apk[0].FullName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $files = jar tf $apk[0].FullName
+          foreach ($abi in 'armeabi-v7a','arm64-v8a') {
+            if ($files -cnotcontains "lib/$abi/libmain.so") { throw "Falta libmain.so para $abi" }
+          }
+          Get-FileHash $apk[0].FullName
+      - uses: actions/upload-artifact@v7
+        with:
+          name: shr-PAL-${{ env.VARIANT }}
+          path: android-project/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 7
