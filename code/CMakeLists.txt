@@ -552,6 +552,9 @@ endif()
 
 if(ANDROID)
     add_library(main SHARED ${SRR2_SOURCES})
+    # // AVIATION: Compilar las cabeceras de vuelo con el NDK para cada ABI.
+    target_include_directories(main PRIVATE aviation)
+    target_sources(main PRIVATE aviation/aviation.cpp)
     set(SRR2_TARGET main)
 else()
     add_executable(${PROJECT_NAME} ${SRR2_SOURCES})

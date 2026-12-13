@@ -93,3 +93,16 @@ Verificación del fichero local `Aviation/package/Red Helicopter/CustomFiles/art
 La búsqueda de CHEAT_ID_RC_CAR en code da tres sitios. En `code/cheats/cheats.h:28–78` se declara el ID, en `code/cheats/cheats.cpp:118–122,273` se registra una secuencia de cuatro entradas y en `code/worldsim/parkedcars/parkedcarmanager.cpp:695–729` AddFreeCar selecciona dune_v y solicita el modelo. Para redheli habrá que usar una secuencia libre, respetar la prioridad de la cadena y documentar los mandos en `CHEATS.md:290,641,990,1340`. Revisar el límite de 32 bits y los desplazamientos de `code/cheats/cheatinputsystem.cpp:311–315,342` antes de añadir un ID.
 
 El recuento del enum, incluidos sus dos alias, da 32 valores activos (0–31). El siguiente ID sería 32, fuera de CHEATBITMASK. Para la fase 2, ampliar la máscara y usar un operando del mismo ancho en los tres desplazamientos. Revisar también DisableAllCheats (`code/cheats/cheatinputsystem.cpp:359–374`) y la paginación de `code/presentation/gui/frontend/guiscreenoptions.cpp:246,557`. No se cambió el registro de trucos en esta fase.
+
+<!-- // AVIATION: Lectura previa de la fase 1. -->
+## Fase 1 · Biblioteca de vuelo
+
+Base de trabajo `feature/aviation-f0` en `0b4b6682`. Los APK de la fase 0 se compilaron en [Debug](https://github.com/CriCriminal/shr-android-aviation/actions/runs/49161641391) y [ReleaseWithLogs](https://github.com/CriCriminal/shr-android-aviation/actions/runs/49161849214). Siguen sin confirmarse el arranque en el teléfono y la prioridad de los archivos sueltos.
+
+- En Aviation `aa971f1c`, `src/flight_model.hpp:1–9,40–72,85–104` usa solo la biblioteca estándar y define el modelo, los rotores y el paso de simulación en segundos. `src/damage_model.hpp`, `src/chase_camera.hpp` y `src/mission_flight.hpp` incluyen esa cabecera y definen funciones en línea. Se pueden copiar sin cambiar la física, junto con `LICENSE`. Los hooks x86, el audio de Windows y los recursos quedan fuera.
+- `tests/flight_model.cpp:1–2,63–271` cubre cámara, pilotaje, aterrizaje, rotura de rotores, pasos de 30 y 60 Hz y navegación. `tests/damage_model.cpp:1,15–40` comprueba daños y efectos. Cada prueba tiene su propio main. Se debe quitar el prefijo relativo `../src/` y usar `-Icode/aviation`. Los modelos usan std::clamp y la ruta de prueba deduce el tipo de std::array, lo que requiere C++17.
+- En el port, `CMakeLists.txt:219` entra en code. `code/CMakeLists.txt:1,528–559` enumera archivos individuales y construye la biblioteca compartida main en Android. Un archivo de compilación con las cabeceras permite al NDK comprobarlas para ambas ABI sin registrar todavía vehículos ni modificar Vehicle::Update. La ruta de inclusión debe ser privada del objetivo Android. Los dos ejecutables de prueba se compilan aparte en el PC.
+
+### Pruebas en PC
+
+Clang 23.1.7 para Windows x86_64 compiló las cuatro cabeceras y `code/aviation/aviation.cpp` con C++17, `-Wall -Wextra -Werror`. Tanto `flight_model` como `damage_model` terminaron con código 0 al compilar con `-O2`. Las cabeceras y la licencia coinciden byte por byte con el original. En las pruebas solo se adaptaron los includes y se añadió la marca de Aviation. Los comandos de reproducción están en [el README de la biblioteca](../../code/aviation/README.md).
