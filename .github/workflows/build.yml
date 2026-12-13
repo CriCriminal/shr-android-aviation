@@ -32,6 +32,14 @@ jobs:
       - name: Instalar herramientas de Android
         run: |
           & "$env:ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager.bat" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;4.1.2"
+      - name: Preparar FFmpeg 6.0 para mavenLocal
+        run: |
+          # // AVIATION: Paquete Prefab indicado por Carlox33, ausente de Maven Central.
+          $archive = "$env:RUNNER_TEMP/ffmpeg.tar.xz"
+          Invoke-WebRequest 'https://github.com/leleliu008/ndk-pkg-prefab-aar-maven-repo/releases/download/2023.08.14.00.12/2023.08.14.00.12-com-fpliu-ndk-pkg-prefab-android-21-ffmpeg-6.0.tar.xz' -OutFile $archive
+          if ((Get-FileHash $archive).Hash -ne '7887354ed4bf89e65dd42892794194620d5c8f95c6dacf3006a06502207db875') { throw "SHA-256 de FFmpeg incorrecto" }
+          New-Item -ItemType Directory -Force "$HOME/.m2/repository" | Out-Null
+          tar -xf $archive -C "$HOME/.m2/repository" --strip-components 1
       - name: Compilar APK de prueba
         working-directory: android-project
         run: |
