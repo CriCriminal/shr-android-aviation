@@ -14,6 +14,7 @@
 #include <worldsim/character/characterrenderable.h>
 #include <worldsim/redbrick/geometryvehicle.h>
 #include <worldsim/redbrick/vehicle.h>
+#include <aviation/aviation.h> // AVIATION: Rotores.
 #include <worldsim/redbrick/wheel.h>
 #include <worldsim/avatar.h>
 #include <worldsim/avatarmanager.h>
@@ -1078,7 +1079,13 @@ BEGIN_PROFILE("GeometryVehicle::CompDraw->Disp")
     }
     if( sbDrawVehicle )
     {
-        mCompositeDrawable->Display();
+#ifdef RAD_ANDROID
+        // AVIATION: La rotación solo se aplica durante el dibujo del compuesto.
+        if (mVehicleOwner && mVehicleOwner->mIsHelicopter)
+            aviation::DisplayRotors(mVehicleOwner, mCompositeDrawable);
+        else
+#endif
+            mCompositeDrawable->Display();
     }
     if( !smokeFirst )
     {

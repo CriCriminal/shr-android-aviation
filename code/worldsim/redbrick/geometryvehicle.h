@@ -74,6 +74,7 @@ public:
     void Update(float dt);
 
     tPose* GetP3DPose();
+    void SetAviationSmoke(ParticleEnum::ParticleID id) { SetEngineSmoke(id); } // AVIATION: Humo del fuselaje.
     
     int  CastsShadow();
     void DisplayShadow( BlobShadowParams* BlobParams = 0 );

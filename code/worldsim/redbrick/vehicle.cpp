@@ -4344,6 +4344,9 @@ void Vehicle::ResetDamageState()
 
     }
 
+#ifdef RAD_ANDROID
+    if (mIsHelicopter) aviation::RepairAircraft(this); // AVIATION: Reparar ambos rotores con la llave.
+#endif
 }
 
 //=============================================================================
@@ -4752,6 +4755,17 @@ sim::Solving_Answer Vehicle::PostReactToCollision(rmt::Vector& impulse, sim::Col
         }    
     }
     
+#ifdef RAD_ANDROID
+    // AVIATION: Registrar el contacto antes del umbral de daños de coches.
+    if (mIsHelicopter && GetMass() > 0.f)
+    {
+        const float sign = thisIsA ? 1.f : -1.f;
+        const rmt::Vector relative = simStateA->GetLinearVelocity() - simStateB->GetLinearVelocity();
+        const bool landing = sign * inCollision.mNormal.y > .65f;
+        const float closing = landing ? -relative.y * sign : -relative.DotProduct(inCollision.mNormal);
+        aviation::RecordImpact(this, rmt::Fabs(impulse.DotProduct(inCollision.mNormal)) / GetMass(), closing, landing);
+    }
+#endif
     // This is the "minimum damage threshold" for applying ANY damage
 	// - think of the number as a percentage, i.e., any hit less than .1 (10 &) intensity
 	//   won't cause any damage at all

@@ -156,3 +156,17 @@ SDLActivity.java:479–521 usa onStop/onStart en multiventana y onPause/onResume
 code/main/game.cpp:843–898 mide el tiempo antes de SDL_PollEvent. Al volver hay que actualizar la referencia de tiempo para evitar un salto. TouchHudSystem::ClearActiveTouches libera la dirección y los botones. Conservar la pausa manual y dejar que SDL gestione el contexto gráfico.
 
 Prueba local con las cabeceras SDL2 y OpenAL Soft del port y eventos y dispositivo simulados. Pasaron tres ciclos de suspensión y retorno, transición duplicada, descarte de pulsaciones pendientes, reinicio del reloj, contexto de audio ausente y salida. El APK #13 solo incluye el ajuste de entrada en redheli. En el siguiente lote Android, minimizar con música y durante vuelo, esperar 10 s y volver. Comprobar silencio en segundo plano, ausencia de saltos o controles bloqueados y que se conserve una pausa manual.
+
+<!-- // AVIATION: Lectura previa de la fase 3. -->
+## Fase 3 · Rotores y daño
+
+La aparición y Barney se confirmaron en el teléfono. Falta validar la entrada con la corrección de la fase 2. Se trabaja en una rama aparte. La fase 7 (tienda y misiones) es opcional.
+
+- En Aviation/src/heli.cpp:71–73,421–449,705–761 se guardan rpm al cambiar de estado. El arranque dura 5,004 s y la parada 4,214 s. Mantener el estado al bajar para que termine la parada y no se reparen las palas al cambiar de piloto.
+- Aviation/src/rotor_visuals.hpp y assets/build_asset.py usan dos cadenas raíz, eje y punta. libs/poser/src/pose.cpp copia los estados a tPose. En libs/pure3d/p3d/anim/pose.hpp se exponen parent, objectMatrix, worldMatrix y FindJoint. compositedrawable.hpp ofrece FindNode, IsVisible y GetDrawable. En geometryvehicle.cpp:863–886,1074–1086,1576–1586 se pueden aplicar tShaderIntBroadcast y rotación temporal alrededor de la llamada al compuesto. Restaurar las matrices y la visibilidad al salir.
+- heli.cpp:463–619,625–652 y damage_model.hpp distinguen aterrizaje, colisión y rotura. IntersectionList::FillIntersectionListStatics usa IntersectManager y TestIntersectionStatics incluye vallas. Ejecutar como máximo un barrido por rotor cada 85 ms. Vehicle::PostReactToCollision calcula el impulso y distingue los cuerpos. TriggerDamage actualiza mHitPoints y la destrucción. Conservar el truco de invulnerabilidad. vehicleparticleemitter.cpp:213–215 registra eEngineSmokeLight, Medium y Heavy. GeometryVehicle::SetEngineSmoke es privado y Vehicle es su amigo.
+- ai/actionbuttonhandler.cpp:3925 repara con Vehicle::ResetDamageState. Replicar RepairAircraft de heli.cpp:1056–1076 y la protección de 1,35 s. Para los restos, simcollision/collisionobject.hpp permite suspender y restaurar colisión y rayos sin escribir offsets de PC.
+
+Pruebas locales con Clang C++17 en tests/aviation/rotors.cpp y los dos tests de fase 1. Un ensayo adicional con dobles locales de Pure3D, control, cuerpo y detección de impactos comprobó jerarquía, fundido, restauración de matriz, rotura y persistencia al bajar, protección de reparación, ocultación y restauración de colisión. Falta validación del render y las colisiones en Android.
+
+Prueba del lote en Android. Subir a redheli, esperar algo más de cinco segundos antes de despegar y comprobar el fundido al volar. Aterrizar y bajar para ver la parada progresiva. En otra prueba, rozar un edificio con las palas y recoger una llave inglesa para verificar reparación. El perfil táctil específico, el sonido de rotor y la cámara de seguimiento corresponden a fases 4, 5 y 6.

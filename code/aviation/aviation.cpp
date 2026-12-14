@@ -1,5 +1,6 @@
 #include "aviation.h"
 #include "flight_model.hpp"
+#include "rotor_visuals.hpp"
 #include "damage_model.hpp"
 #include "chase_camera.hpp"
 #include "mission_flight.hpp"
@@ -17,12 +18,28 @@
 #include <worldsim/redbrick/vehiclecontroller/vehiclecontroller.h>
 #include <simcommon/simstate.hpp>
 #include <simcommon/simulatedobject.hpp>
+#include <simcommon/simstatearticulated.hpp>
+#include <simcollision/collisionobject.hpp>
+#include <worldsim/redbrick/geometryvehicle.h>
+#include <worldsim/coins/sparkle.h>
+#include <ai/actor/intersectionlist.h>
+#include <cheats/cheatinputsystem.h>
 
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "SimpsonsHitAndRun", __VA_ARGS__)
 
 namespace aviation {
 namespace {
-struct Aircraft {
+struct Aircraft : RotorDrive {
+    struct CollisionFlags {
+        sim::CollisionObject* obj = nullptr;
+        bool enabled = false, rays = false;
+    };
+    std::array<CollisionFlags, 3> collision{};
+    std::array<RotorLayout, 2> layout{};
+    std::array<float, 2> previousAngle{};
+    bool layoutReady = false, exploded = false, wasVisible = false, measuredAirborne = false;
+    float strikeTimer = 0.f, repairGrace = 0.f, contactGrace = 0.f;
+    float previousDescent = 0.f, pendingDamage = 0.f, impactYaw = 0.f, impactPitch = 0.f;
     Vehicle* vehicle = nullptr;
     heli::FlightModel flight;
     heli::Controls controls{};
@@ -61,7 +78,172 @@ heli::Controls ReadControls(Vehicle* vehicle)
     return {std::clamp(forward - back, -1.f, 1.f), 0.f, std::clamp(yaw, -1.f, 1.f),
             std::clamp(controller->GetHandBrake() - controller->GetHorn(), -1.f, 1.f)};
 }
+
+bool CanDamageHull(Vehicle* v)
+{
+    return v->mVehicleCanSustainDamage && !v->IsVehicleDestroyed() &&
+           !(v->IsUserDrivingCar() && GetCheatInputSystem()->IsCheatEnabled(CHEAT_ID_INVINCIBLE_CAR));
+}
+
+void DamageHull(Vehicle* v, float fraction)
+{
+    const float maxHealth = v->mDesignerParams.mHitPoints;
+    if (CanDamageHull(v) && std::isfinite(maxHealth) && maxHealth > 0.f &&
+        std::isfinite(fraction) && fraction >= .015f)
+        v->TriggerDamage(maxHealth * fraction, fraction < 1.f);
+}
+
+void SyncEngineDamage(Vehicle* v)
+{
+    if (!v->mGeometryVehicle || !(v->mDesignerParams.mHitPoints > 0.f)) return;
+    const auto effect = heli::HullDamageEffect(v->mHitPoints / v->mDesignerParams.mHitPoints,
+                                                v->IsVehicleDestroyed());
+    ParticleEnum::ParticleID particle = ParticleEnum::eNull;
+    switch (effect) {
+        case heli::EngineDamageEffect::LightSmoke: particle = ParticleEnum::eEngineSmokeLight; break;
+        case heli::EngineDamageEffect::MediumSmoke: particle = ParticleEnum::eEngineSmokeMedium; break;
+        case heli::EngineDamageEffect::Burning: particle = ParticleEnum::eEngineSmokeHeavy; break;
+        default: break;
+    }
+    v->mGeometryVehicle->SetAviationSmoke(particle);
+}
+
+void ProcessHullContacts(Aircraft& state, float seconds, const heli::FlightFrame& frame)
+{
+    state.contactGrace = std::max(0.f, state.contactGrace - seconds);
+    const float height = frame.position.y - frame.ground;
+    if (state.measuredAirborne && frame.onSkids && height >= -.45f && height <= 2.25f &&
+        state.contactGrace == 0.f) {
+        state.pendingDamage = std::max(state.pendingDamage, heli::ImpactDamageFraction(
+            heli::HullImpact::HardLanding, state.previousDescent, frame.up.y));
+    }
+    state.measuredAirborne = !frame.onSkids;
+    state.previousDescent = frame.onSkids ? 0.f : std::max(0.f, -frame.velocity.y);
+    if (state.pendingDamage >= .015f) {
+        DamageHull(state.vehicle, state.pendingDamage);
+        state.contactGrace = .32f;
+    }
+    state.pendingDamage = 0.f;
+}
+
+void CheckRotorStrikes(Aircraft& state, float seconds, const rmt::Vector& velocity)
+{
+    auto* v = state.vehicle;
+    if (!CanDamageHull(v)) return;
+    if (state.repairGrace > 0.f) {
+        state.repairGrace -= seconds;
+        return;
+    }
+    state.strikeTimer += seconds;
+    if (state.strikeTimer < .085f) return;
+    state.strikeTimer = 0.f;
+    if (!state.layoutReady && v->mGeometryVehicle)
+        state.layoutReady = ReadRotorLayout(v->mGeometryVehicle->GetP3DPose(), state.layout);
+    if (!state.layoutReady) return;
+    constexpr float pi = 3.14159265f;
+    for (int i = 0; i < 2; ++i) {
+        auto& rotor = state.rotors[i];
+        const float previous = state.previousAngle[i];
+        state.previousAngle[i] = rotor.angle;
+        if (rotor.broken || rotor.rpm < .27f) continue;
+        const auto& layout = state.layout[i];
+        rmt::Vector center = layout.pivot;
+        center.Transform(v->mTransform);
+        IntersectionList rays;
+        rays.FillIntersectionListStatics(center, layout.radius + 1.2f);
+        const float sweep = std::fmod(rotor.angle - previous + 2.f*pi, 2.f*pi);
+        const int count = rotor.rpm > .46f ? 12 : 6;
+        for (int ray = 0; ray < count; ++ray) {
+            const float phase = count == 12 ? rotor.angle + 2.f*pi*ray/count :
+                previous + sweep*(ray/2 + 1)/3.f + pi*(ray%2);
+            rmt::Vector end = layout.pivot;
+            (i ? end.y : end.x) += std::cos(phase) * layout.radius;
+            end.z += std::sin(phase) * layout.radius;
+            end.Transform(v->mTransform);
+            rmt::Vector impact;
+            if (!rays.TestIntersectionStatics(center, end, &impact)) continue;
+            rotor.broken = true;
+            state.impactYaw -= i ? 2.45f : 3.25f;
+            state.impactPitch -= i ? 1.7f : .35f;
+            GetSparkleManager()->AddSparks(impact, velocity, i ? .7f : 1.f);
+            DamageHull(v, heli::RotorStrikeDamageFraction(i != 0, rotor.rpm));
+            LOGI("Aviation rotor strike: %s", i ? "tail" : "main");
+            if (v->IsVehicleDestroyed()) return;
+            break;
+        }
+    }
+}
+
+void UpdateWreck(Aircraft& state)
+{
+    auto* v = state.vehicle;
+    const bool exploded = v->IsVehicleDestroyed() && v->mAlreadyPlayedExplosion;
+    if (!exploded && !state.exploded) return;
+    if (!state.exploded) state.wasVisible = v->mDrawVehicle;
+    v->mDrawVehicle = !exploded && state.wasVisible;
+    for (auto* body : {v->mSimStateArticulatedInCar, v->mSimStateArticulatedOutOfCar,
+                       v->mSimStateArticulated}) {
+        auto* obj = body ? body->GetCollisionObject() : nullptr;
+        if (!obj) continue;
+        if (exploded) {
+            for (auto& entry : state.collision) {
+                if (entry.obj == obj) break;
+                if (!entry.obj) {
+                    entry = {obj, obj->GetCollisionEnabled(), obj->GetRayCastingEnabled()};
+                    break;
+                }
+            }
+            obj->SetCollisionEnabled(false);
+            obj->SetRayCastingEnabled(false);
+        } else {
+            for (const auto& entry : state.collision) {
+                if (entry.obj != obj) continue;
+                obj->SetCollisionEnabled(entry.enabled);
+                obj->SetRayCastingEnabled(entry.rays);
+            }
+        }
+    }
+    if (!exploded) state.collision = {};
+    state.exploded = exploded;
+}
+
 } // namespace
+
+void DisplayRotors(Vehicle* vehicle, tCompositeDrawable* model)
+{
+    const auto* state = Find(vehicle);
+    if (!state) {
+        model->Display();
+        return;
+    }
+    RotorDraw mainDraw(model, state->rotors[0], false);
+    RotorDraw tailDraw(model, state->rotors[1], true);
+    model->Display();
+}
+
+void RecordImpact(Vehicle* vehicle, float impulseSpeed, float closingSpeed, bool landing)
+{
+    auto* state = Find(vehicle);
+    if (!state || state->contactGrace > 0.f || impulseSpeed < .95f || !CanDamageHull(vehicle)) return;
+    const auto kind = landing ? heli::HullImpact::HardLanding : heli::HullImpact::Collision;
+    state->pendingDamage = std::max(state->pendingDamage, heli::ImpactDamageFraction(
+        kind, std::max(closingSpeed, impulseSpeed), vehicle->mVehicleUp.y));
+}
+
+void RepairAircraft(Vehicle* vehicle)
+{
+    vehicle->mAlreadyPlayedExplosion = false;
+    if (auto* state = Find(vehicle)) {
+        state->Repair();
+        state->impactYaw = state->impactPitch = state->strikeTimer = 0.f;
+        state->pendingDamage = state->previousDescent = 0.f;
+        state->measuredAirborne = false;
+        state->contactGrace = .32f;
+        state->repairGrace = 1.35f;
+        UpdateWreck(*state);
+        SyncEngineDamage(vehicle);
+    }
+}
 
 bool HasHelicopterFiles()
 {
@@ -101,15 +283,16 @@ void OnVehicleDestroyed(Vehicle* vehicle)
 void BeforeVehicleUpdate(Vehicle* vehicle)
 {
     if (!vehicle->mIsHelicopter) return;
-    if (!vehicle->IsUserDrivingCar() || vehicle->IsVehicleDestroyed()) {
-        OnVehicleDestroyed(vehicle);
-        return;
-    }
     auto* state = Find(vehicle);
     if (!state) state = Find(nullptr);
     if (!state) return;
     state->vehicle = vehicle;
-    state->piloted = true;
+    state->piloted = vehicle->IsUserDrivingCar() && !vehicle->IsVehicleDestroyed();
+    if (!state->piloted) {
+        state->flight.Reset();
+        state->controls = {};
+        return;
+    }
     state->controls = ReadControls(vehicle);
 
     vehicle->mGas = vehicle->mLastGas = vehicle->mDeltaGas = 0.f;
@@ -121,8 +304,17 @@ void BeforeVehicleUpdate(Vehicle* vehicle)
 void AfterVehicleUpdate(Vehicle* vehicle, float dt)
 {
     auto* state = Find(vehicle);
-    if (!state || !state->piloted || !vehicle->IsUserDrivingCar() ||
-        vehicle->IsVehicleDestroyed() || dt <= 0.f) return;
+    if (!state || dt <= 0.f) return;
+    dt = std::min(dt, .066f);
+    state->destroyed = vehicle->IsVehicleDestroyed();
+    UpdateWreck(*state);
+    const bool running = state->piloted && vehicle->IsUserDrivingCar() && !state->destroyed;
+    state->SetPower(running, dt);
+    const bool ready = UpdateRotors(*state, state->flight.Power(), dt);
+    if (state->destroyed) {
+        SyncEngineDamage(vehicle);
+        return;
+    }
     auto* body = vehicle->GetSimState();
     auto* object = body ? body->GetSimulatedObject() : nullptr;
     if (!object || object->InvMass() == 0.f) return;
@@ -133,15 +325,28 @@ void AfterVehicleUpdate(Vehicle* vehicle, float dt)
         Vector(vehicle->mVehicleFacing), Vector(velocity), Vector(angular),
         vehicle->GetGroundY(), !vehicle->mAirBorn};
     const bool wasFlying = state->flight.IsFlying();
-    const auto command = state->flight.Step(frame, state->controls, dt);
-    if (command.active) {
+    ProcessHullContacts(*state, dt, frame);
+    if (running) CheckRotorStrikes(*state, dt, velocity);
+    SyncEngineDamage(vehicle);
+    if (!running || vehicle->IsVehicleDestroyed()) return;
+    const auto command = state->flight.Step(frame, ready ? state->controls : heli::Controls{}, dt,
+                                             state->rotors[0].broken, state->rotors[1].broken);
+    if (command.active || std::abs(state->impactYaw) > .05f) {
         body->SetControl(sim::simSimulationCtrl);
         if (body->GetControl() != sim::simSimulationCtrl) return;
         object->WakeUp();
-        velocity.Set(command.velocity.x, command.velocity.y, command.velocity.z);
-        angular.Set(command.angularVelocity.x, command.angularVelocity.y, command.angularVelocity.z);
+        if (command.active) {
+            velocity.Set(command.velocity.x, command.velocity.y, command.velocity.z);
+            angular.Set(command.angularVelocity.x, command.angularVelocity.y, command.angularVelocity.z);
+        }
+        const float impulse = std::min(1.f, dt * 9.f);
+        angular.x += vehicle->mTransform.m[0][0] * state->impactPitch * impulse;
+        angular.y += state->impactYaw * impulse;
+        angular.z += vehicle->mTransform.m[0][2] * state->impactPitch * impulse;
         object->SyncSimObj(false);
     }
+    state->impactYaw = heli::Approach(state->impactYaw, 0.f, 7.f * dt);
+    state->impactPitch = heli::Approach(state->impactPitch, 0.f, 4.f * dt);
     state->logElapsed += dt;
     if (state->logElapsed >= 1.f || wasFlying != state->flight.IsFlying()) {
         LOGI("Aviation height=%.2f m speed=%.2f m/s collective=%.2f flying=%d",
