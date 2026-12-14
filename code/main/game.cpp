@@ -19,6 +19,8 @@
 // AVIATION: El audio del port usa OpenAL Soft, independiente de los dispositivos SDL.
 #define AL_ALEXT_PROTOTYPES
 #include <AL/alext.h>
+#include <aviation/aviation.h> // AVIATION: Audio del piloto.
+#include <contexts/gameplay/gameplaycontext.h> // AVIATION: Detectar la suspension de gameplay.
 #endif
 // Foundation Tech
 #include <raddebug.hpp>
@@ -978,6 +980,16 @@ void Game::Run()
         // Service the sound renderer.
         //
         SoundManager::GetInstance()->Update();
+#ifdef RAD_ANDROID
+        // AVIATION: Mantener el audio durante la parada y suspenderlo en los menus.
+        const auto current = mpGameFlow->GetCurrentContext();
+        const auto next = mpGameFlow->GetNextContext();
+        const bool inGame = current == CONTEXT_GAMEPLAY || current == CONTEXT_PAUSE;
+        const bool paused = current == CONTEXT_PAUSE || next == CONTEXT_PAUSE ||
+            mpPlatform->PausedForErrors() || (current == CONTEXT_GAMEPLAY &&
+            (GetGameplayContext()->IsSuspended() || GetGameplayContext()->IsPaused()));
+        aviation::ServiceRotorAudio(inGame, paused);
+#endif
 
         if ( mpPlatform->PausedForErrors() )
         {

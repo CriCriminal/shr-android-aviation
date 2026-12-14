@@ -15,6 +15,8 @@
 #include <android/log.h>
 #include <worldsim/redbrick/vehicle.h>
 #include "controls.hpp"
+#include "rotoraudio.hpp"
+#include <sound/soundmanager.h>
 #include <input/touch/touchhudsystem.h>
 #include <input/touch/touchinputmodemanager.h>
 #include <simcommon/simstate.hpp>
@@ -50,6 +52,14 @@ struct Aircraft : RotorDrive {
 };
 
 std::array<Aircraft, 30> aircraft{};
+RotorAudio audio;
+
+const char* GameRoot()
+{
+    const char* mode = SDL_getenv("SHAR_STORAGE_MODE");
+    return mode && std::strcmp(mode, "shared") == 0
+        ? radGetAndroidSharedStoragePath() : SDL_AndroidGetExternalStoragePath();
+}
 
 Aircraft* Find(const Vehicle* vehicle)
 {
@@ -305,9 +315,7 @@ void FindTakeoffSpot(Vehicle* vehicle, rmt::Vector& position, float facing)
 
 bool HasHelicopterFiles()
 {
-    const char* mode = SDL_getenv("SHAR_STORAGE_MODE");
-    const char* root = mode && std::strcmp(mode, "shared") == 0
-        ? radGetAndroidSharedStoragePath() : SDL_AndroidGetExternalStoragePath();
+    const char* root = GameRoot();
     if (!root || !*root) return false;
 
     for (const char* file : {"/art/cars/redheli.p3d", "/scripts/cars/redheli.con"}) {
@@ -333,8 +341,18 @@ void OnVehicleInit(Vehicle* vehicle)
     vehicle->mIsHelicopter = IsHelicopterName(vehicle->mName);
 }
 
+void ServiceRotorAudio(bool gameplay, bool pause)
+{
+    if (!audio.owner) return;
+    if (!gameplay) { audio.Cut(); return; }
+    auto* sound = GetSoundManager();
+    const float gain = pause || !sound ? 0.f : sound->GetSfxVolume() * sound->GetMasterVolume();
+    audio.Service(pause, gain);
+}
+
 void OnVehicleDestroyed(Vehicle* vehicle)
 {
+    if (audio.owner == vehicle) audio.Cut();
     if (auto* state = Find(vehicle)) *state = Aircraft{};
 }
 
@@ -367,8 +385,16 @@ void AfterVehicleUpdate(Vehicle* vehicle, float dt)
     state->destroyed = vehicle->IsVehicleDestroyed();
     UpdateWreck(*state);
     const bool running = state->piloted && vehicle->IsUserDrivingCar() && !state->destroyed;
+    const bool starting = running && !state->engineRunning;
     state->SetPower(running, dt);
     const bool ready = UpdateRotors(*state, state->flight.Power(), dt);
+    if (starting && audio.owner != vehicle && !audio.Start(vehicle, GameRoot()))
+        LOGI("Aviation rotor audio unavailable: check WAV files and OpenAL");
+    if (audio.owner == vehicle) {
+        const auto& main = state->rotors[0];
+        if (state->destroyed) audio.Cut();
+        else audio.SetEngine(running, state->engineElapsed, main.rpm, main.broken);
+    }
     if (state->destroyed) {
         SyncEngineDamage(vehicle);
         return;

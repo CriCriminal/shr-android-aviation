@@ -201,3 +201,11 @@ Revisados TOUCH_CONTROLS.md, CONTROLLER_CONTROLS.md, las cabeceras y fuentes de 
 En sdlcontroller.cpp los hombros son Black y White. VehicleMappable asigna White al claxon, SuperCamCentral usa Black para cambiar la cámara. Leer por nombre como Mappable::Map, porque la enumeración de botones incluye entradas analógicas adicionales. UserController ya centra el stick y SDL invierte Y. Conservar el stick derecho, suprimir los conflictos solo para el piloto y retirar el remapeo provisional en aviation.cpp.
 
 Pruebas de fase 4. Pasaron vuelo, daño, rotores y controles con Clang. Con el HUD real y dobles de servicios se simularon cuatro dedos, arrastre, cancelación, supresión al conectar el mando, retorno al coche y acceso y salida del cuarto diseño. La lectura de mando se probó con índices desordenados, gatillos parciales y desconexión. Queda probar persistencia y dispositivos físicos.
+
+<!-- // AVIATION: Lectura previa de la fase 5. -->
+## Fase 5 · Audio de cabina
+
+Aviation/src/rotor_audio.hpp define RotorMixer independiente de Windows hasta la clase RotorAudio. heli.cpp 345–410 limita el sonido al piloto, conserva la parada al bajar, pausa en el menú y corta al abandonar la partida. Los cuatro WAV de assets/audio son PCM 16 bits, estéreo, 44100 Hz. EngineStart contiene 220672 cuadros, EngineStop 185856, LowRPM 68864 y HighRPM 67840. Buscar fmt y data por tamaño de chunk y respetar padding.
+radsound/src/hal/win32/system.cpp crea el contexto OpenAL actual. En game.cpp el bucle de Android ya suspende el dispositivo al minimizar y actualiza SoundManager aun en pausa. GetSfxVolume y GetMasterVolume devuelven cero en silencio. Usar una fuente independiente para el jugador, cargar solo al encender y continuar sin sonido si los archivos faltan. Empaquetar los WAV por separado del repositorio.
+
+Prueba de audio con los WAV reales, cabeceras de OpenAL Soft y una cola simulada. Pasaron arranque, bucles, volumen, pausa, reanudación, recuperación tras vaciar la cola y parada. El lector admitió un chunk JUNK impar con relleno y rechazó un WAV truncado, uno mono y archivos ausentes. La escucha en el teléfono queda pendiente.

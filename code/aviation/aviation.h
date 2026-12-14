@@ -8,6 +8,7 @@ class tCompositeDrawable;
 namespace aviation {
 #ifdef RAD_ANDROID
 bool HasHelicopterFiles();
+void ServiceRotorAudio(bool gameplay, bool pause);
 Vehicle* FlyingTarget(const ISuperCamTarget* target);
 bool AboveFences(Vehicle* vehicle);
 float ChaseCamera(Vehicle* vehicle, const RadicalMathLibrary::Vector& aim, float fov,
