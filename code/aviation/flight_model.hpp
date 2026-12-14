@@ -117,13 +117,16 @@ public:
         }
 
         const float liftRate = input.collective >= .0f ? 9.0f : 5.7f;
-        const float ceilingScale = std::clamp((mTakeoffHeight + 90.0f - frame.position.y) / 7.5f, 0.0f, 1.0f);
+        // Start braking before the climb controller and the body run out of headroom.
+        const float headroom = std::max(0.f, mTakeoffHeight + 90.f - frame.position.y);
+        const float ceilingScale = std::min(headroom / 14.f, 1.f);
         // Brake early enough to dissipate descent speed before the skids
         // reach the terrain. The small minimum lets them settle into contact.
         const float landingSpeed = .20f + std::sqrt(3.5f * std::max(clearance - .14f, 0.0f));
         const float descentLimit = groundKnown ? std::min(liftRate, landingSpeed) : liftRate;
         const float targetClimb = input.collective * (input.collective > 0 ? liftRate * ceilingScale : descentLimit);
         mClimb = Approach(mClimb, targetClimb, (input.collective == 0.0f ? 5.7f : 5.15f) * seconds);
+        mClimb = std::min(mClimb, headroom);
         mPower = Damped(mPower, contact ? std::clamp(mClimb / 2.2f, 0.0f, 1.0f) : 1.0f, 3.3f, seconds);
 
         Vec3 forward = frame.forward;
@@ -147,6 +150,8 @@ public:
                 // skids carry weight. Build lift progressively until it unloads.
                 vertical = std::max(vertical, mClimb + liftCompensation * mPower);
             }
+            // Bound net ascent only. Gravity still needs compensation in a hover.
+            vertical = std::min(vertical, liftCompensation + headroom);
         }
         const Vec3 velocity{
             frame.velocity.x + (frame.up.x * thrust - frame.velocity.x * drag) * seconds,

@@ -63,6 +63,24 @@ FlightFrame FlightAtHeight()
 
 int main()
 {
+    // AVIATION: Mantener el ascenso pulsado sin rebasar el techo ni perder el control.
+    for (float dt : {1.f/20, 1.f/30, 1.f/60, 1.f/120}) {
+        FlightModel flight;
+        auto airborne = FlightAtHeight();
+        const float top = airborne.position.y + 90.f;
+        float peak = airborne.position.y;
+        for (int i = 0; i < int(30.f/dt); ++i) {
+            Fly(flight, airborne, {1,0,0,1}, 1, dt);
+            peak = std::max(peak, airborne.position.y);
+        }
+        std::printf("dt %.4f peak %.4f target %.4f end %.4f\n", dt, peak, top, airborne.position.y);
+        CHECK(peak <= top && airborne.position.y > top - .01f);
+        CHECK(std::abs(airborne.velocity.y) < .01f && airborne.velocity.z > 5.f);
+        Fly(flight, airborne, {0,0,1,1}, int(1.f/dt), dt);
+        CHECK(airborne.angularVelocity.y > .5f && airborne.position.y <= top);
+        Fly(flight, airborne, {0,0,0,-1}, int(1.f/dt), dt);
+        CHECK(airborne.position.y < top - 1.f);
+    }
     constexpr RotorSweep mainRotor{{0.0f, 2.201f, -.537f}, 5.893f};
     constexpr RotorSweep tailRotor{{.304f, 1.209f, -6.772f}, .990f};
     constexpr ChaseLens widescreen{{0.0f, .55f, -.931f}, {0, 1, 0}, 1.363451f, 16.0f / 9.0f};

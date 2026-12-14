@@ -186,3 +186,10 @@ El piloto confirmó el despegue y reportó impactos en altura y cámara fija. Se
 FollowCam::Update activa UNSTABLE por IsAirborn y sustituye la varilla calculada por una fija. CalculateRod ya usa GetHeading (mVehicleFacing), el eje stickX de Android y retorno interpolado al soltarlo. SuperCamCentral calcula la lista de obstáculos con GetIntersectionRadius. Los modos cerca y lejos comparten FollowCam. Aviation/src/heli.cpp 949–1055 y chase_camera.hpp calculan la separación con la matriz de la aeronave, la lente, los dos radios y el encuadre de cola. Usar el objetivo real de la cámara y los datos del módulo en lugar de direcciones del ejecutable.
 
 Clang C++17 pasó flight_model (incluye cámara), damage_model y rotors. Ensayo local con dobles de vehículo, cámara y barreras y el bloque real de PreCollisionEvent. A 10 m se filtró la valla en ambos órdenes, a 4 m se conservó. El coche normal y los obstáculos 3D siguieron su ruta habitual. En teléfono repetir el mismo trayecto y girar en vuelo, soltar la cámara y comprobar el retorno detrás de la cola.
+
+<!-- // AVIATION: Revisión del techo de vuelo. -->
+## Techo suave
+
+flight_model.hpp reduce la consigna de ascenso a 7,5 m del techo situado 90 m sobre el despegue. mClimb solo puede frenar 5,15 m/s² y la velocidad real responde con retardo. A 9 m/s se necesitan al menos 7,86 m incluso sin ese retardo. El port aplica gravedad de 16 m/s² en worldphysicsmanager.cpp. tests/aviation/flight_model.cpp la resta al integrar. Verificar altura máxima, avance, giro y descenso sin usar una colisión ni corregir la posición.
+
+Antes del ajuste se superó el techo en 2,5362 m a 20 FPS. Con la reducción progresiva en los últimos 14 m y límite de velocidad neta se mantuvo dentro de 1 mm por debajo del techo de 90 m en simulación a 20, 30, 60 y 120 FPS. Se verificó avance, giro y descenso. Pendiente validación del solver Android.
