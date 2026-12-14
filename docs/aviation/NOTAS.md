@@ -147,3 +147,12 @@ En el APK #12 el usuario vio redheli y a Barney. El juego se cerró al intentar 
 La búsqueda por nombre de los sonidos de puertas y motor tolera parámetros ausentes en soundfxgameplaylogic.cpp:1162 y vehiclesoundplayer.cpp:1673–1769. La cámara de seguimiento también admite datos ausentes. Limitar el cambio al cargador de sonidos de coches para el helicóptero, que todavía carece de sonido propio.
 
 En PC se compiló el método LoadCarSound y la tabla original con dobles de vehículo y de carga. Antes del cambio, redheli calculaba el índice 116 para una tabla de 115 entradas y disparaba la aserción. Después, no solicita sonidos. homer_v conserva el índice 23 y un coche desconocido ajeno al mod sigue disparando la comprobación. Pasaron también las pruebas de vuelo, daño y aparición. Falta repetir la entrada en el teléfono.
+
+<!-- // AVIATION: Revisión previa de la pausa al minimizar Android. -->
+### Android · Pausa en segundo plano
+
+SDLActivity.java:479–521 usa onStop/onStart en multiventana y onPause/onResume en los demás casos. SDL2/src/video/android/SDL_androidevents.c:110–177 emite las transiciones, suspende los dispositivos SDL y bloquea el hilo. El audio del port usa otro dispositivo en libs/radsound/src/hal/win32/system.cpp:168–190. OpenAL Soft incluye alcDevicePauseSOFT y alcDeviceResumeSOFT (alc/alc.cpp:3468–3515).
+
+code/main/game.cpp:843–898 mide el tiempo antes de SDL_PollEvent. Al volver hay que actualizar la referencia de tiempo para evitar un salto. TouchHudSystem::ClearActiveTouches libera la dirección y los botones. Conservar la pausa manual y dejar que SDL gestione el contexto gráfico.
+
+Prueba local con las cabeceras SDL2 y OpenAL Soft del port y eventos y dispositivo simulados. Pasaron tres ciclos de suspensión y retorno, transición duplicada, descarte de pulsaciones pendientes, reinicio del reloj, contexto de audio ausente y salida. El APK #13 solo incluye el ajuste de entrada en redheli. En el siguiente lote Android, minimizar con música y durante vuelo, esperar 10 s y volver. Comprobar silencio en segundo plano, ausencia de saltos o controles bloqueados y que se conserve una pausa manual.

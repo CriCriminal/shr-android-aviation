@@ -15,6 +15,11 @@
 // Standard Library
 #include <stdlib.h>
 #include <string.h>
+#ifdef RAD_ANDROID
+// AVIATION: El audio del port usa OpenAL Soft, independiente de los dispositivos SDL.
+#define AL_ALEXT_PROTOTYPES
+#include <AL/alext.h>
+#endif
 // Foundation Tech
 #include <raddebug.hpp>
 #include <raddebugcommunication.hpp>
@@ -840,6 +845,9 @@ void Game::Run()
 
 #endif
 
+#ifdef RAD_ANDROID
+    bool background = false; // AVIATION: No alterar la pausa manual del juego.
+#endif
     unsigned time = radTimeGetMilliseconds();
     while( !mExitNow )
     {
@@ -866,8 +874,32 @@ void Game::Run()
         //
 #ifdef RAD_WIN32
         SDL_Event msg;
+#ifdef RAD_ANDROID
+        // AVIATION: Mientras esté minimizado, atender solo el ciclo de vida y la salida.
+        while (background ? SDL_WaitEvent(&msg) : SDL_PollEvent(&msg))
+#else
         while( SDL_PollEvent( &msg ) )
+#endif
         {
+#ifdef RAD_ANDROID
+            // AVIATION: Suspender el mezclador y descartar el tiempo pasado fuera del juego.
+            if (msg.type == SDL_APP_WILLENTERBACKGROUND && !background)
+            {
+                background = true;
+                TouchHudSystem::GetInstance().ClearActiveTouches();
+                if (ALCcontext* context = alcGetCurrentContext())
+                    alcDevicePauseSOFT(alcGetContextsDevice(context));
+            }
+            if (background && msg.type == SDL_APP_DIDENTERFOREGROUND)
+            {
+                time = radTimeGetMilliseconds();
+                background = false;
+                if (ALCcontext* context = alcGetCurrentContext())
+                    alcDeviceResumeSOFT(alcGetContextsDevice(context));
+            }
+            if (msg.type == SDL_QUIT) background = false;
+            if (background) continue;
+#endif
             UpdateTouchInputModeFromSDLEvent( msg );
             #ifdef RAD_ANDROID
                 UpdateTouchHudSystemFromSDLEvent( msg );
