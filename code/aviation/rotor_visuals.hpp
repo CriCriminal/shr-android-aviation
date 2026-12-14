@@ -4,6 +4,7 @@
 #include <p3d/anim/pose.hpp>
 #include <p3d/anim/compositedrawable.hpp>
 #include <p3d/drawable.hpp>
+#include <pddi/pddishade.hpp>
 
 namespace aviation {
 struct RotorLayout {
