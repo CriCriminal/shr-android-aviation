@@ -138,3 +138,12 @@ Subir con el freno de mano, soltarlo para mantener altura, avanzar con acelerado
 En code/cheats/cheatinputhandler.cpp se requieren dos gatillos. Las zonas táctiles equivalentes de code/input/touch/touchhudsystem.cpp:503–510,1324–1341 solo se usan en el libro de estadísticas. Opciones carece de esa combinación. El HUD de vehículo ya incluye VehicleHandBrake y VehicleHorn.
 
 code/loading/locatorloader.cpp:254–274 entrega el punto del coche especial a ParkedCarManager::AddFreeCar al cargar la zona. Aprovechar esa selección en el nivel 1, después de los otros trucos de vehículos. Para comprobar los dos archivos locales usar la misma raíz que libs/radcore/src/radfile/sdl/sdldrive.cpp:408–429 y code/input/touch/touchassetextractor.cpp:20–28. Conservar el vehículo original si falta un archivo.
+
+<!-- // AVIATION: Diagnóstico previo del cierre al intentar entrar en redheli. -->
+### Fase 2 · Entrada en el helicóptero
+
+En el APK #12 el usuario vio redheli y a Barney. El juego se cerró al intentar subir. Sin registro del teléfono, se revisó la ruta anterior al control de vuelo. En code/ai/state.cpp:891–897, GetIn::Enter emite EVENT_GETINTOVEHICLE_START. code/sound/soundloader.cpp:514–524 llama a LoadCarSound. En las líneas 393–408 se exige un índice de sonido válido antes de comprobar si se debe omitir la carga. El modelo personalizado conserva VehicleEnum::INVALID (vehicleinit.cpp:98 y constants/vehicleenum.h). La tabla termina en REDBRICK. En Debug, raddebug.hpp:105,195 y raddebug/debug.cpp:149,195–218 pueden detener la aplicación ante esa aserción.
+
+La búsqueda por nombre de los sonidos de puertas y motor tolera parámetros ausentes en soundfxgameplaylogic.cpp:1162 y vehiclesoundplayer.cpp:1673–1769. La cámara de seguimiento también admite datos ausentes. Limitar el cambio al cargador de sonidos de coches para el helicóptero, que todavía carece de sonido propio.
+
+En PC se compiló el método LoadCarSound y la tabla original con dobles de vehículo y de carga. Antes del cambio, redheli calculaba el índice 116 para una tabla de 115 entradas y disparaba la aserción. Después, no solicita sonidos. homer_v conserva el índice 23 y un coche desconocido ajeno al mod sigue disparando la comprobación. Pasaron también las pruebas de vuelo, daño y aparición. Falta repetir la entrada en el teléfono.

@@ -394,6 +394,12 @@ void SoundLoader::LoadCarSound( Vehicle* theCar, bool unloadOtherCars )
 {
     rAssert( theCar );
 
+    // AVIATION: redheli no tiene una entrada en la tabla de sonidos de coches.
+    if ( theCar->mIsHelicopter )
+    {
+        return;
+    }
+
     SoundClusterName clusterIndex;
     SoundClusterName newCarCluster = static_cast<SoundClusterName>(SC_CAR_BASE + theCar->mVehicleID);
     bool validCar = ( SC_CAR_BASE + theCar->mVehicleID ) < NumScriptNames;
