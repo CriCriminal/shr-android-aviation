@@ -2,11 +2,16 @@
 
 namespace RadicalMathLibrary { class Vector; }
 class Vehicle;
+class ISuperCamTarget;
 class tCompositeDrawable;
 
 namespace aviation {
 #ifdef RAD_ANDROID
 bool HasHelicopterFiles();
+Vehicle* FlyingTarget(const ISuperCamTarget* target);
+bool AboveFences(Vehicle* vehicle);
+float ChaseCamera(Vehicle* vehicle, const RadicalMathLibrary::Vector& aim, float fov,
+                  float aspect, RadicalMathLibrary::Vector* rod);
 void FindTakeoffSpot(Vehicle* vehicle, RadicalMathLibrary::Vector& position, float facing);
 inline float ReducedDamage(float damage) { return damage > 0.f ? damage * .01f : damage; }
 void DisplayRotors(Vehicle* vehicle, tCompositeDrawable* model);

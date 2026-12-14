@@ -27,6 +27,7 @@
 // Project Includes
 //========================================
 #include <camera/followcam.h>
+#include <aviation/aviation.h> // AVIATION: Seguimiento de vuelo.
 #include <camera/followcamdatachunk.h>
 #include <camera/isupercamtarget.h>
 #include <camera/supercamcentral.h>
@@ -157,6 +158,18 @@ void FollowCam::Update( unsigned int milliseconds )
 
     rmt::Vector rod;    
     ISuperCamTarget* target = mTargets[ mActiveTarget ];
+#ifdef RAD_ANDROID
+    // AVIATION: Liberar la cámara de acrobacias al despegar.
+    auto* aircraft = aviation::FlyingTarget(target);
+    if (aircraft && GetFlag((Flag)UNSTABLE))
+    {
+        mUnstableDelayTimeLeft = 0;
+        mTargetPositionDelta.Set(0.f, 0.f, 0.f);
+        SetFlag((Flag)UNSTABLE, false);
+        SetFlag((Flag)QUICK_TURN_ALERT, false);
+        SetFlag((Flag)STABILIZING, true);
+    }
+#endif
 
 #ifdef CUT_LOOK
 #if defined(RAD_CONSOLE)
@@ -221,6 +234,9 @@ void FollowCam::Update( unsigned int milliseconds )
 
     if ( !GetFlag((Flag)FIRST_TIME) &&
          !GetFlag((Flag)CUT) && 
+#ifdef RAD_ANDROID
+         !aircraft && // AVIATION: Conservar el giro manual y el retorno al rumbo en vuelo.
+#endif
          ( target->IsUnstable() || target->IsQuickTurn() || target->IsAirborn() ) &&
          !GetSuperCamManager()->GetSCC( GetPlayerID() )->IsCutCam()
        )
@@ -300,6 +316,9 @@ void FollowCam::Update( unsigned int milliseconds )
     rmt::Vector lookTo = desiredPosition;
 
     IntersectionList& iList = GetSuperCamManager()->GetSCC( GetPlayerID() )->GetIntersectionList();
+#ifdef RAD_ANDROID
+    if (aviation::AboveFences(aircraft)) iList.ClearFencePieces(); // AVIATION: Visibilidad por encima de las vallas.
+#endif
 
     if ( !iList.LineOfSight( lookFrom, lookTo, 0.01f, true ) )
     {
@@ -1141,6 +1160,16 @@ void FollowCam::CalculateRod( rmt::Vector* rod,
     rmt::SphericalToCartesian( mMagnitude, mRotationAngleXZ, mRotationAngleY,
                                &x, &z, &y );
     rod->Set( x, y, z );
+#ifdef RAD_ANDROID
+    // AVIATION: Mantener el objetivo y el control de giro de Android fuera de los rotores.
+    if (auto* aircraft = aviation::FlyingTarget(mTargets[mActiveTarget]))
+    {
+        rmt::Vector aim;
+        mData.GetTargetOffset(&aim);
+        if (GetFlag((Flag)LOOK_BACK)) { aim.x = -aim.x; aim.z = -aim.z; }
+        aviation::ChaseCamera(aircraft, aim, mData.GetFOV(), GetAspect(), rod);
+    }
+#endif
 }
 
 //=============================================================================
@@ -1266,3 +1295,23 @@ bool FollowCam::IsPushingStick()
              rmt::Sign( xAxis ) == rmt::Sign( mXAxis ) );
 }
 
+
+// AVIATION: Ampliar la consulta de obstaculos para la distancia de seguimiento.
+float FollowCam::GetIntersectionRadius() const
+{
+    const float stock = mData.GetMagnitude();
+#ifdef RAD_ANDROID
+    if (mActiveTarget < mNumTargets)
+    {
+        if (auto* aircraft = aviation::FlyingTarget(mTargets[mActiveTarget]))
+        {
+            rmt::Vector aim;
+            mData.GetTargetOffset(&aim);
+            if (GetFlag((Flag)LOOK_BACK)) { aim.x = -aim.x; aim.z = -aim.z; }
+            const float radius = aviation::ChaseCamera(aircraft, aim, mData.GetFOV(), GetAspect(), nullptr);
+            if (radius > stock) return radius;
+        }
+    }
+#endif
+    return stock;
+}

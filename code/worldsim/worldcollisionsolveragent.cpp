@@ -24,6 +24,7 @@
 #include <memory/srrmemory.h>
 
 #include <camera/supercamcentral.h>
+#include <aviation/aviation.h> // AVIATION: Barreras proyectadas a la altura del vehículo.
 
 #include <render/DSG/collisionentitydsg.h>
 
@@ -117,6 +118,20 @@ Solving_Answer WorldCollisionSolverAgentManager::PreCollisionEvent(Collision& in
     SimState* simStateA = collObjA->GetSimState();
     SimState* simStateB = collObjB->GetSimState();
 
+#ifdef RAD_ANDROID
+    // AVIATION: Ignorar solo las vallas 2D en altura, en ambos órdenes de colisión.
+    if (simStateA && simStateB && (simStateA->mAIRefIndex == PhysicsAIRef::redBrickPhizFence ||
+                                  simStateB->mAIRefIndex == PhysicsAIRef::redBrickPhizFence))
+    {
+        auto* other = simStateA->mAIRefIndex == PhysicsAIRef::redBrickPhizFence ? simStateB : simStateA;
+        Vehicle* aircraft = nullptr;
+        if (other->mAIRefIndex == PhysicsAIRef::redBrickVehicle)
+            aircraft = static_cast<Vehicle*>(other->mAIRefPointer);
+        else if (other->mAIRefIndex == PhysicsAIRef::CameraSphere && other->mAIRefPointer)
+            aircraft = aviation::FlyingTarget(static_cast<SuperCamCentral*>(other->mAIRefPointer)->GetTarget());
+        if (aviation::AboveFences(aircraft)) return Solving_Aborted;
+    }
+#endif
 
     if(inCollision.mCollisionVolumeA->Type() == sim::BBoxVolumeType || inCollision.mCollisionVolumeB->Type() == sim::BBoxVolumeType)
     {

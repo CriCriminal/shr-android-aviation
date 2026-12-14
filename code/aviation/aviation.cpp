@@ -155,6 +155,7 @@ void CheckRotorStrikes(Aircraft& state, float seconds, const rmt::Vector& veloci
         center.Transform(v->mTransform);
         IntersectionList rays;
         rays.FillIntersectionListStatics(center, layout.radius + 1.2f);
+        if (AboveFences(v)) rays.ClearFencePieces();
         const float sweep = std::fmod(rotor.angle - previous + 2.f*pi, 2.f*pi);
         const int count = rotor.rpm > .46f ? 12 : 6;
         for (int ray = 0; ray < count; ++ray) {
@@ -423,6 +424,44 @@ bool UsesHelicopterAttitude(const Vehicle* vehicle)
         vehicle->IsVehicleDestroyed()) return false;
     const auto* state = Find(vehicle);
     return state && state->flight.IsFlying();
+}
+
+Vehicle* FlyingTarget(const ISuperCamTarget* target)
+{
+    if (target)
+        for (const auto& state : aircraft)
+            if (state.vehicle == target && UsesHelicopterAttitude(state.vehicle))
+                return state.vehicle;
+    return nullptr;
+}
+
+bool AboveFences(Vehicle* vehicle)
+{
+    return UsesHelicopterAttitude(vehicle) && vehicle->mAirBorn &&
+           vehicle->GetPosition().y - vehicle->GetGroundY() > 4.5f;
+}
+
+float ChaseCamera(Vehicle* vehicle, const rmt::Vector& aim, float fov, float aspect, rmt::Vector* rod)
+{
+    auto* state = Find(vehicle);
+    if (!vehicle || !state || !vehicle->mGeometryVehicle) return 0.f;
+    if (!state->layoutReady)
+        state->layoutReady = ReadRotorLayout(vehicle->mGeometryVehicle->GetP3DPose(), state->layout);
+    if (!state->layoutReady) return 0.f;
+    const auto& m = vehicle->mTransform.m;
+    const heli::ChaseLens lens{Vector(aim), {m[0][1], m[1][1], m[2][1]},
+        fov > .7f && fov < 2.1f ? fov : 1.363451f,
+        aspect >= 1.f && aspect <= 3.f ? aspect : 16.f / 9.f};
+    const auto& layout = state->layout;
+    const heli::RotorSweep tail{Vector(layout[1].pivot), layout[1].radius};
+    if (!rod) return heli::ChaseFramingRange(tail, lens) + .5f;
+    const auto along = [&](int i) {
+        return rod->x*m[i][0] + rod->y*m[i][1] + rod->z*m[i][2];
+    };
+    const heli::RotorSweep main{Vector(layout[0].pivot), layout[0].radius};
+    const float scale = heli::ChaseClearanceScale({along(0), along(1), along(2)}, main, tail, lens);
+    if (scale > 1.f) rod->Set(rod->x * scale, rod->y * scale, rod->z * scale);
+    return 0.f;
 }
 
 bool BlocksExit(const Vehicle* vehicle)

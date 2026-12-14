@@ -128,7 +128,7 @@ public:
     void SetCollisionOffset( const rmt::Vector* offset, unsigned int numCollisions, const rmt::Vector& groundOffset );
     float GetCollisionRadius() const { return GetNearPlane() * 2.0f; };
 
-    virtual float GetIntersectionRadius() const { return mData.GetMagnitude(); };
+    virtual float GetIntersectionRadius() const; // AVIATION: Incluir el encuadre de la cola.
 
 
     bool ShouldReverse() const;
