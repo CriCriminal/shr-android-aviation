@@ -58,3 +58,8 @@ Escucha el arranque, el bucle al ralentí, el cambio de revoluciones al despegar
 - [YoriRitsuko y colaboradores de Aviation](https://github.com/YoriRitsuko/Aviation). Código y scripts bajo [licencia MIT](../../code/aviation/LICENSE-Aviation-MIT.txt). El modelo de YoriRitsuko, las texturas y el audio conservan sus [condiciones originales](https://github.com/YoriRitsuko/Aviation/blob/main/ASSETS.md).
 - [Carlox33 y colaboradores del port Android](https://github.com/Carlox33/The-Simpsons-Hit-and-Run-Android). La revisión usada no incluye una licencia general en la raíz. Se mantienen los avisos originales del port y sus dependencias.
 - Los archivos del juego pertenecen a sus respectivos titulares. La APK y el repositorio de integración no incluyen los datos PAL ni los recursos del helicóptero.
+
+<!-- // AVIATION: Prueba del trayecto y las carreras. -->
+## Trayecto a la casa de Homero
+
+Vuela en línea recta desde la Casa Dorada sobre las colinas. Comprueba que aparecen las calles y edificios del barrio. Si el suelo todavía no está cargado, la ayuda de vuelo detiene el descenso. Espera sobre la calle y vuelve a bajar cuando aparezca el terreno. Aterriza despacio, suelta los controles y pulsa salir. Habla con un personaje y vuelve al helicóptero. Prueba una carrera que admita el vehículo actual y sobrevuela los puntos de control en orden. Las misiones que imponen un vehículo mantienen esa condición.

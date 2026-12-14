@@ -14,6 +14,7 @@
 #include <radfile.hpp>
 #include <android/log.h>
 #include <worldsim/redbrick/vehicle.h>
+#include <worldsim/redbrick/physicslocomotion.h>
 #include "controls.hpp"
 #include "rotoraudio.hpp"
 #include <sound/soundmanager.h>
@@ -49,6 +50,7 @@ struct Aircraft : RotorDrive {
     heli::Controls controls{};
     float logElapsed = 0;
     bool piloted = false;
+    bool missingGround = false;
 };
 
 std::array<Aircraft, 30> aircraft{};
@@ -405,16 +407,29 @@ void AfterVehicleUpdate(Vehicle* vehicle, float dt)
 
     auto& velocity = body->GetLinearVelocity();
     auto& angular = body->GetAngularVelocity();
-    const heli::FlightFrame frame{Vector(vehicle->GetPosition()), Vector(vehicle->mVehicleUp),
+    heli::FlightFrame frame{Vector(vehicle->GetPosition()), Vector(vehicle->mVehicleUp),
         Vector(vehicle->mVehicleFacing), Vector(velocity), Vector(angular),
         vehicle->GetGroundY(), !vehicle->mAirBorn};
     const bool wasFlying = state->flight.IsFlying();
+    // Cached wheel height persists after leaving a loaded sector. Only trust fresh queries.
+    auto* physics = vehicle->mPhysicsLocomotion;
+    const bool missing = wasFlying && physics && !physics->mFoundPlane[0] && !physics->mFoundPlane[1] &&
+                         !physics->mFoundPlane[2] && !physics->mFoundPlane[3];
+    if (missing != state->missingGround) {
+        state->missingGround = missing;
+        LOGI("Aviation terrain available=%d x=%.1f z=%.1f", int(!missing), frame.position.x, frame.position.z);
+    }
+    frame.onSkids = frame.onSkids && !missing;
     ProcessHullContacts(*state, dt, frame);
     if (running) CheckRotorStrikes(*state, dt, velocity);
     SyncEngineDamage(vehicle);
     if (!running || vehicle->IsVehicleDestroyed()) return;
-    const auto command = state->flight.Step(frame, ready ? state->controls : heli::Controls{}, dt,
+    auto input = ready ? state->controls : heli::Controls{};
+    if (missing && input.collective < 0.f) input.collective = 0.f;
+    auto command = state->flight.Step(frame, input, dt,
                                              state->rotors[0].broken, state->rotors[1].broken);
+    if (missing && command.active && !state->rotors[0].broken)
+        command.velocity.y = std::max(command.velocity.y, heli::kGravity * dt);
     if (command.active || std::abs(state->impactYaw) > .05f) {
         body->SetControl(sim::simSimulationCtrl);
         if (body->GetControl() != sim::simSimulationCtrl) return;

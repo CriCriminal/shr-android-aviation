@@ -103,7 +103,11 @@ public:
         }
         const float floor = groundKnown ? frame.ground + mRestClearance : mTakeoffHeight - 1.0f;
         const float clearance = frame.position.y - floor;
-        const bool contact = frame.onSkids && clearance < .20f;
+        // A stable contact on a slope may sit higher than the takeoff suspension.
+        const bool settled = groundKnown && frame.up.y > .85f && std::abs(frame.velocity.y) < .6f &&
+            std::hypot(frame.velocity.x, frame.velocity.z) < 1.5f &&
+            frame.position.y - frame.ground <= 1.6f;
+        const bool contact = frame.onSkids && (clearance < .20f || settled);
         const bool descending = input.collective < -.15f || mainBroken;
 
         if (contact && (descending || input.collective <= .0f)) {

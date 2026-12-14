@@ -31,6 +31,14 @@
 #include <meta/eventlocator.h>
 #include <meta/locatortypes.h>
 #include <meta/zoneeventlocator.h>
+#ifdef RAD_ANDROID
+// AVIATION: Carga de exteriores y controles de carrera desde el aire.
+#include <aviation/aviation.h>
+#include <aviation/streaming.hpp>
+#include <mission/mission.h>
+#include <mission/missionstage.h>
+#include <mission/objectives/raceobjective.h>
+#endif
 
 #include <main/commandlineoptions.h>
 
@@ -1060,6 +1068,30 @@ void TriggerVolumeTracker::CheckForActiveVolumes( int playerID, rmt::Vector& cen
     }
 
 //BEGIN_PROFILE( "Added Triggers" );
+#ifdef RAD_ANDROID
+    // AVIATION: La ruta de calle solo alimenta las zonas de carga del jugador.
+    static aviation::StreamingRoute route;
+    static Vehicle* previousPilotVehicle = nullptr;
+    rmt::Vector roadPoint;
+    bool trackingRoad = false;
+    const Locator* checkpoint = nullptr;
+    if (playerID == 0) {
+        auto* vehicle = GetAvatarManager()->GetAvatarForPlayer(0)->GetVehicle();
+        const bool flying = aviation::UsesHelicopterAttitude(vehicle);
+        if (vehicle != previousPilotVehicle || !flying) route.Reset();
+        previousPilotVehicle = vehicle;
+        if (flying) {
+            rmt::Vector query = center;
+            query.y = vehicle->GetGroundY();
+            trackingRoad = route.Advance(query, roadPoint);
+            auto* mission = GetGameplayManager()->GetCurrentMission();
+            auto* stage = mission ? mission->GetCurrentStage() : nullptr;
+            auto* objective = stage ? stage->GetObjective() : nullptr;
+            if (objective && !objective->IsFinished() && objective->GetObjectiveType() == MissionObjective::OBJ_RACE)
+                checkpoint = static_cast<RaceObjective*>(objective)->AviationCheckpoint();
+        }
+    }
+#endif
     //Test all the triggers added to the trigger tracker
     for ( i = 0; i < mTriggerCount; ++i )
     {
@@ -1068,7 +1100,25 @@ void TriggerVolumeTracker::CheckForActiveVolumes( int playerID, rmt::Vector& cen
 
         rmt::Vector dist;
         dist.Sub(sphere.centre, center);
-
+#ifdef RAD_ANDROID
+        // AVIATION: Mantener puertas, interiores y misiones a su altura real.
+        if (trackingRoad || checkpoint) {
+            auto* loc = mTriggerVolumes[i]->GetLocator();
+            bool exterior = false;
+            if (trackingRoad && loc && loc->GetDataType() == LocatorType::DYNAMIC_ZONE) {
+                auto* zone = static_cast<ZoneEventLocator*>(loc);
+                exterior = !zone->IsInteriorLoad() && !zone->IsInteriorDump();
+            }
+            if (exterior || (checkpoint && checkpoint == loc)) {
+                rmt::Vector sample = exterior ? roadPoint : center;
+                sample.y = sphere.centre.y;
+                dist.Sub(sphere.centre, sample);
+                if (dist.MagnitudeSqr() < (radius+sphere.radius)*(radius+sphere.radius))
+                    TestVolume(mTriggerVolumes[i], sample, radius, localID, time);
+                continue;
+            }
+        }
+#endif
         if(dist.MagnitudeSqr() < ((radius + sphere.radius) * (radius + sphere.radius)))
         {
             TestVolume( mTriggerVolumes[ i ], center, radius, localID, time );

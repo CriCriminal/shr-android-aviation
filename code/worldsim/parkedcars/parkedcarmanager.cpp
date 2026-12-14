@@ -288,6 +288,9 @@ void ParkedCarManager::HandleEvent( EventEnum id, void* pEventData )
                     charToCar.Sub( carPos, charPos );
 
                     const float minDist = 200.0f * 200.0f;
+                    // AVIATION: Permitir volver a la aeronave cercana tras hablar con un personaje.
+                    if (mFreeCar.mCar->mIsHelicopter && charToCar.MagnitudeSqr() <= minDist)
+                        dump = false;
                     if ( charToCar.MagnitudeSqr() > minDist )
                     {
                         dump = true;

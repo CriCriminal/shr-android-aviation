@@ -152,6 +152,21 @@ int main()
     for (int i = 0; i < 14; ++i) command = model.Step(frame, {0, 0, 0, -1}, tick);
     CHECK(!command.active && !model.IsFlying());
 
+    // AVIATION: Aterrizaje en pendiente y proteccion al faltar contacto.
+    {
+        FlightModel landing;
+        auto slope = FlightAtHeight();
+        slope.ground = 19.3f;
+        landing.Step(slope, {0,0,0,1}, tick);
+        slope.position.y = 13.3f;
+        slope.ground = 12.f;
+        for (int i = 0; i < 30; ++i) landing.Step(slope, {}, tick);
+        CHECK(landing.IsFlying());
+        slope.onSkids = true;
+        for (int i = 0; i < 15; ++i) landing.Step(slope, {}, tick);
+        CHECK(!landing.IsFlying());
+    }
+
     // Start a fresh vertical cycle and integrate the same gravity
     // compensation and skid contact used by the vehicle runtime.
     model.Reset();

@@ -43,6 +43,10 @@ public:
     bool QueryIsGambleRace();
     void SetParTime(int seconds);
     int GetParTime();
+    // AVIATION: Proyectar solo el siguiente control de la carrera.
+    const Locator* AviationCheckpoint() {
+        return mNextCollectible < GetNumCollectibles() ? GetCollectibleLocator(mNextCollectible) : nullptr;
+    }
 
 protected:
     virtual void OnInitialize();
