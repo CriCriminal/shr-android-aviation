@@ -225,6 +225,7 @@ bool TouchControlsConfigurationManager::Save()
         TOUCH_EDITABLE_LAYOUT_CHARACTER,
         TOUCH_EDITABLE_LAYOUT_VEHICLE,
         TOUCH_EDITABLE_LAYOUT_FRONTEND,
+        TOUCH_EDITABLE_LAYOUT_HELICOPTER, // AVIATION: Guardar vuelo.
         TOUCH_EDITABLE_LAYOUT_MINIGAME_VEHICLE
     };
 
@@ -233,6 +234,7 @@ bool TouchControlsConfigurationManager::Save()
         "CHARACTER",
         "VEHICLE",
         "FRONTEND",
+        "HELICOPTER", // AVIATION: Seccion propia.
         "MINIGAME_VEHICLE"
     };
 
@@ -801,6 +803,7 @@ bool TouchControlsConfigurationManager::WriteDefaultConfigurationFile() const
         TOUCH_EDITABLE_LAYOUT_CHARACTER,
         TOUCH_EDITABLE_LAYOUT_VEHICLE,
         TOUCH_EDITABLE_LAYOUT_FRONTEND,
+        TOUCH_EDITABLE_LAYOUT_HELICOPTER, // AVIATION: Guardar vuelo.
         TOUCH_EDITABLE_LAYOUT_MINIGAME_VEHICLE
     };
 
@@ -809,6 +812,7 @@ bool TouchControlsConfigurationManager::WriteDefaultConfigurationFile() const
         "CHARACTER",
         "VEHICLE",
         "FRONTEND",
+        "HELICOPTER", // AVIATION: Seccion propia.
         "MINIGAME_VEHICLE"
     };
 
@@ -1031,6 +1035,8 @@ bool TouchControlsConfigurationManager::IsControlInLayout
             return control->profile == TOUCH_PROFILE_CHARACTER;
         }
 
+        case TOUCH_EDITABLE_LAYOUT_HELICOPTER: // AVIATION: Reset independiente.
+            return control->profile == TOUCH_PROFILE_HELICOPTER;
         case TOUCH_EDITABLE_LAYOUT_VEHICLE:
         {
             return control->profile == TOUCH_PROFILE_VEHICLE;

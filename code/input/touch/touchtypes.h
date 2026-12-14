@@ -23,7 +23,8 @@ enum TouchProfile
     TOUCH_PROFILE_MINIGAME_VEHICLE,
     TOUCH_PROFILE_MINIGAME_SUMMARY,
     TOUCH_PROFILE_CINEMATIC,
-    TOUCH_PROFILE_SPECIAL
+    TOUCH_PROFILE_SPECIAL,
+    TOUCH_PROFILE_HELICOPTER // AVIATION: Piloto.
 };
 
 enum TouchActionCategory
@@ -111,6 +112,15 @@ enum TouchActionId
     TOUCH_ACTION_P1_KBD_LEFT,
     TOUCH_ACTION_P1_KBD_RIGHT,
 
+    // AVIATION: Entradas de vuelo.
+    TOUCH_ACTION_HELI_PITCH_FWD,
+    TOUCH_ACTION_HELI_PITCH_BACK,
+    TOUCH_ACTION_HELI_BANK_LEFT,
+    TOUCH_ACTION_HELI_BANK_RIGHT,
+    TOUCH_ACTION_HELI_YAW_LEFT,
+    TOUCH_ACTION_HELI_YAW_RIGHT,
+    TOUCH_ACTION_HELI_COLLECTIVE_UP,
+    TOUCH_ACTION_HELI_COLLECTIVE_DOWN,
     TOUCH_ACTION_COUNT
 };
 
@@ -150,6 +160,7 @@ enum TouchEditableLayout
     TOUCH_EDITABLE_LAYOUT_FRONTEND,
     TOUCH_EDITABLE_LAYOUT_MINIGAME_VEHICLE,
 
+    TOUCH_EDITABLE_LAYOUT_HELICOPTER, // AVIATION: Configuracion independiente.
     TOUCH_EDITABLE_LAYOUT_COUNT
 };
 
@@ -248,6 +259,7 @@ inline const char* TouchProfileToString( TouchProfile profile )
             return "Frontend";
         case TOUCH_PROFILE_CHARACTER:
             return "Character";
+        case TOUCH_PROFILE_HELICOPTER: return "Helicopter"; // AVIATION: Perfil de vuelo.
         case TOUCH_PROFILE_VEHICLE:
             return "Vehicle";
         case TOUCH_PROFILE_MINIGAME_VEHICLE:

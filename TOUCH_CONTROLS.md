@@ -860,3 +860,10 @@ Dieses Update ist ein großer Schritt, um den Port auf Android zugänglicher, ko
 Version **0.87** fügt nicht einfach nur Buttons auf dem Bildschirm hinzu: Sie führt eine deutlich durchdachtere Touch-Architektur ein, die so sauber wie möglich mit dem Spiel integriert wurde und eine wirklich komfortable Erfahrung bietet.
 
 Tatsächlich fühlt sich das Ergebnis so natürlich an, dass es in manchen Momenten genauso angenehm wie ein klassischer Controller sein kann, vielleicht sogar noch angenehmer. Ich meine das völlig ernst: Es lohnt sich wirklich, es auszuprobieren.
+
+<!-- // AVIATION: Controles de vuelo. -->
+## Helicóptero · Aviation
+
+El joystick izquierdo controla el avance, el retroceso y la inclinación lateral. Las flechas horizontales giran la nariz. Mantén ↑ para subir o ↓ para descender. Al soltar ambas flechas la velocidad vertical tiende a cero. Arrastra en una zona libre a la derecha del joystick para mirar. El botón de cámara cambia de vista.
+
+En el editor, pulsa 3/3 para abrir la página adicional de vuelo. Arrastra un control para moverlo o tócalo para cambiar su tamaño. RESET restaura solo esta página. Pulsa la marca de verificación para guardar y salir. Los ajustes se guardan en la sección HELICOPTER.

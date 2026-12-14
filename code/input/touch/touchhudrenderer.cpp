@@ -458,6 +458,14 @@ void TouchHudRenderer::RenderControlDefinition
         rectH,
         opacity
     );
+    // AVIATION: Dibujar el pomo tanto en juego como en el editor.
+    if (control.id == TOUCH_HUD_CONTROL_HELI_STICK)
+    {
+        const auto& dir = hudSystem.GetMovementState().direction;
+        if (auto* knob = assetManager.GetSprite(TOUCH_ASSET_CHARACTER_JOYSTICK_KNOB))
+            RenderSpriteInPixelRect(knob, rectX + (.30f + .30f * dir.x) * rectW,
+                rectY + (.30f + .30f * dir.y) * rectH, .40f * rectW, .40f * rectH, opacity);
+    }
 #else
     (void)control;
     (void)currentProfile;

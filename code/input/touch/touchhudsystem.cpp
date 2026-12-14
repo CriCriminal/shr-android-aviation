@@ -464,6 +464,16 @@ bool TouchHudSystem::HandleFingerDown
             return true;
         }
         
+        // AVIATION: Stick fijo en el rectangulo elegido por el piloto.
+        if (control->id == TOUCH_HUD_CONTROL_HELI_STICK)
+        {
+            if (mMovement.active) { ReleaseFinger(finger); return true; }
+            const TouchRect rect = GetEffectiveControlRect(control->id);
+            BeginMovement(finger, rect.x + .5f * rect.width, rect.y + .5f * rect.height);
+            finger->controlId = control->id;
+            UpdateMovement(finger, x, y);
+            return true;
+        }
         BeginButton( finger, control, x, y );
         return true;
     }
@@ -520,6 +530,14 @@ bool TouchHudSystem::HandleFingerDown
             }
             break;
         }
+
+        case TOUCH_PROFILE_HELICOPTER: // AVIATION: Arrastrar en espacio libre para mirar.
+            if (!mTouchControlsEditModeActive && x > .32f && !mCameraDrag.active)
+            {
+                BeginCameraDrag(finger, x, y);
+                return true;
+            }
+            break;
 
         case TOUCH_PROFILE_VEHICLE:
         case TOUCH_PROFILE_CINEMATIC:
@@ -735,6 +753,7 @@ TouchProfile TouchHudSystem::GetProfileForEditableLayout ( TouchEditableLayout l
             return TOUCH_PROFILE_CHARACTER;
         }
 
+        case TOUCH_EDITABLE_LAYOUT_HELICOPTER: return TOUCH_PROFILE_HELICOPTER; // AVIATION: Vista del editor.
         case TOUCH_EDITABLE_LAYOUT_VEHICLE:
         {
             return TOUCH_PROFILE_VEHICLE;
@@ -843,6 +862,25 @@ bool TouchHudSystem::IsControlPressed( TouchHudControlId controlId ) const
     return false;
 }
 
+// AVIATION: El stick da cuatro semiejes y las flechas admiten varios dedos a la vez.
+float TouchHudSystem::GetFlightAction(TouchActionId action) const
+{
+    if (GetCurrentProfile() != TOUCH_PROFILE_HELICOPTER || mTouchControlsEditModeActive) return 0.f;
+    const auto positive = [](float value) { return value > .07f ? value : 0.f; };
+    switch (action)
+    {
+        case TOUCH_ACTION_HELI_PITCH_FWD: return positive(-mMovement.direction.y);
+        case TOUCH_ACTION_HELI_PITCH_BACK: return positive(mMovement.direction.y);
+        case TOUCH_ACTION_HELI_BANK_LEFT: return positive(-mMovement.direction.x);
+        case TOUCH_ACTION_HELI_BANK_RIGHT: return positive(mMovement.direction.x);
+        case TOUCH_ACTION_HELI_YAW_LEFT: return IsControlPressed(TOUCH_HUD_CONTROL_HELI_YAW_LEFT);
+        case TOUCH_ACTION_HELI_YAW_RIGHT: return IsControlPressed(TOUCH_HUD_CONTROL_HELI_YAW_RIGHT);
+        case TOUCH_ACTION_HELI_COLLECTIVE_UP: return IsControlPressed(TOUCH_HUD_CONTROL_HELI_COLLECTIVE_UP);
+        case TOUCH_ACTION_HELI_COLLECTIVE_DOWN: return IsControlPressed(TOUCH_HUD_CONTROL_HELI_COLLECTIVE_DOWN);
+        default: return 0.f;
+    }
+}
+
 TouchActionId TouchHudSystem::GetControlAction( TouchHudControlId controlId ) const
 {
     const TouchHudControlDefinition* control = GetControlDefinition( controlId );
@@ -943,7 +981,15 @@ void TouchHudSystem::UpdateMovement( TouchHudFingerState* finger, float x, float
     float dx = mMovement.current.x - mMovement.origin.x;
     float dy = mMovement.current.y - mMovement.origin.y;
 
-    if ( mMovement.radius > 0.0f )
+    // AVIATION: Usar las dos dimensiones del stick editable.
+    if (finger->controlId == TOUCH_HUD_CONTROL_HELI_STICK)
+    {
+        const TouchRect rect = GetEffectiveControlRect(finger->controlId);
+        if (rect.width <= 0.f || rect.height <= 0.f) return;
+        dx /= .42f * rect.width;
+        dy /= .42f * rect.height;
+    }
+    else if ( mMovement.radius > 0.0f )
     {
         dx /= mMovement.radius;
         dy /= mMovement.radius;
@@ -967,6 +1013,7 @@ void TouchHudSystem::UpdateMovement( TouchHudFingerState* finger, float x, float
     }
 
     mMovement.direction = TouchVector2( dx, dy );
+    if (finger->controlId == TOUCH_HUD_CONTROL_HELI_STICK) return; // AVIATION: Lectura directa.
 
     ApplyMovementActions();
 }
@@ -1158,6 +1205,26 @@ void TouchHudSystem::InitializeDefaultControls()
     );
 
     // -------------------------------------------------------------------------
+    // AVIATION: Mandos independientes con nombres estables para el archivo de ajustes.
+    AddControl(TOUCH_HUD_CONTROL_HELI_STICK, TOUCH_PROFILE_HELICOPTER, TOUCH_ACTION_INVALID,
+               TouchRect(0.05f, 0.48f, 0.23f, 0.44f), true, "HeliStick");
+    AddControl(TOUCH_HUD_CONTROL_HELI_YAW_LEFT, TOUCH_PROFILE_HELICOPTER, TOUCH_ACTION_HELI_YAW_LEFT,
+               TouchRect(0.61f, 0.69f, 0.105f, 0.205f), true, "HeliYawLeft");
+    AddControl(TOUCH_HUD_CONTROL_HELI_YAW_RIGHT, TOUCH_PROFILE_HELICOPTER, TOUCH_ACTION_HELI_YAW_RIGHT,
+               TouchRect(0.73f, 0.69f, 0.105f, 0.205f), true, "HeliYawRight");
+    AddControl(TOUCH_HUD_CONTROL_HELI_COLLECTIVE_UP, TOUCH_PROFILE_HELICOPTER, TOUCH_ACTION_HELI_COLLECTIVE_UP,
+               TouchRect(0.855f, 0.42f, 0.115f, 0.22f), true, "HeliCollectiveUp");
+    AddControl(TOUCH_HUD_CONTROL_HELI_COLLECTIVE_DOWN, TOUCH_PROFILE_HELICOPTER, TOUCH_ACTION_HELI_COLLECTIVE_DOWN,
+               TouchRect(0.855f, 0.685f, 0.115f, 0.22f), true, "HeliCollectiveDown");
+    AddControl(TOUCH_HUD_CONTROL_HELI_START, TOUCH_PROFILE_HELICOPTER, TOUCH_ACTION_FE_SELECT,
+               TouchRect(0.015f, 0.02f, 0.09f, 0.18f), true, "HeliStart");
+    AddControl(TOUCH_HUD_CONTROL_HELI_CAMERA_TOGGLE, TOUCH_PROFILE_HELICOPTER, TOUCH_ACTION_CAMERA_TOGGLE,
+               TouchRect(0.16f, 0.245f, 0.085f, 0.165f), true, "HeliCameraToggle");
+    AddControl(TOUCH_HUD_CONTROL_HELI_RESET, TOUCH_PROFILE_HELICOPTER, TOUCH_ACTION_RESET_CAR,
+               TouchRect(0.045f, 0.245f, 0.085f, 0.165f), true, "HeliReset");
+    AddControl(TOUCH_HUD_CONTROL_HELI_GET_OUT, TOUCH_PROFILE_HELICOPTER, TOUCH_ACTION_GET_OUT_CAR,
+               TouchRect(0.865f, 0.12f, 0.1f, 0.195f), true, "HeliGetOut");
+
     // Vehicle buttons
     // -------------------------------------------------------------------------
 
@@ -1693,6 +1760,7 @@ void TouchHudSystem::EndButton( TouchHudFingerState* finger )
 
 void TouchHudSystem::QueueTouchAction( TouchActionId action, float value )
 {
+    if (action >= TOUCH_ACTION_HELI_PITCH_FWD && action <= TOUCH_ACTION_HELI_COLLECTIVE_DOWN) return; // AVIATION: Lectura directa.
     if ( action == TOUCH_ACTION_INVALID )
     {
         return;
@@ -2125,6 +2193,14 @@ void TouchHudSystem::AdvanceTouchControlsEditLayout()
     }
 
     if ( mCurrentEditableLayout == TOUCH_EDITABLE_LAYOUT_FRONTEND )
+    {
+        // AVIATION: Pagina adicional despues de las tres originales.
+        mCurrentEditableLayout = TOUCH_EDITABLE_LAYOUT_HELICOPTER;
+        mCurrentProfile = TOUCH_PROFILE_HELICOPTER;
+        return;
+    }
+
+    if (mCurrentEditableLayout == TOUCH_EDITABLE_LAYOUT_HELICOPTER)
     {
         EndTouchControlsEditMode();
         return;

@@ -5,6 +5,8 @@
 #include <presentation/presentation.h>
 #include <presentation/fmvplayer/fmvplayer.h>
 #include <mission/gameplaymanager.h>
+#include <worldsim/avatarmanager.h> // AVIATION: Vehiculo del jugador.
+#include <worldsim/redbrick/vehicle.h> // AVIATION: Identificar el helicoptero.
 #include <mission/mission.h>
 #include <mission/missionstage.h>
 #include <mission/objectives/missionobjective.h>
@@ -439,6 +441,11 @@ void TouchContextResolver::SetVehicleContext()
 {
     mContextArea = TOUCH_CONTEXT_AREA_GAMEPLAY;
     mGameplayProfile = TOUCH_PROFILE_VEHICLE;
+    // AVIATION: Solo al pilotar, sin cambiar los contextos de menu ni de minijuego.
+    auto* avatar = GetAvatarManager()->GetAvatarForPlayer(0);
+    auto* vehicle = avatar ? avatar->GetVehicle() : nullptr;
+    if (vehicle && vehicle->mIsHelicopter && vehicle->IsUserDrivingCar())
+        mGameplayProfile = TOUCH_PROFILE_HELICOPTER;
 }
 
 void TouchContextResolver::SetCinematicContext()
@@ -527,7 +534,8 @@ bool TouchContextResolver::IsCharacter() const
 
 bool TouchContextResolver::IsVehicle() const
 {
-    return Resolve() == TOUCH_PROFILE_VEHICLE;
+    const auto profile = Resolve(); // AVIATION: Incluir vuelo.
+    return profile == TOUCH_PROFILE_VEHICLE || profile == TOUCH_PROFILE_HELICOPTER;
 }
 
 bool TouchContextResolver::IsCinematic() const
@@ -551,6 +559,7 @@ bool TouchContextResolver::IsValidProfile( TouchProfile profile ) const
         case TOUCH_PROFILE_HIDDEN:
         case TOUCH_PROFILE_FRONTEND:
         case TOUCH_PROFILE_CHARACTER:
+        case TOUCH_PROFILE_HELICOPTER: // AVIATION: Perfil valido.
         case TOUCH_PROFILE_VEHICLE:
         case TOUCH_PROFILE_CINEMATIC:
         case TOUCH_PROFILE_SPECIAL:
@@ -590,5 +599,6 @@ bool TouchContextResolver::IsValidContextArea( TouchContextArea area ) const
 bool TouchContextResolver::IsValidGameplayProfile( TouchProfile profile ) const
 {
     return profile == TOUCH_PROFILE_CHARACTER ||
+           profile == TOUCH_PROFILE_HELICOPTER || // AVIATION: Perfil de juego.
            profile == TOUCH_PROFILE_VEHICLE;
 }

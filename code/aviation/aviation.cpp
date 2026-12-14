@@ -14,8 +14,9 @@
 #include <radfile.hpp>
 #include <android/log.h>
 #include <worldsim/redbrick/vehicle.h>
-#include <worldsim/vehiclecentral.h>
-#include <worldsim/redbrick/vehiclecontroller/vehiclecontroller.h>
+#include "controls.hpp"
+#include <input/touch/touchhudsystem.h>
+#include <input/touch/touchinputmodemanager.h>
 #include <simcommon/simstate.hpp>
 #include <simcommon/simulatedobject.hpp>
 #include <simcommon/simstatearticulated.hpp>
@@ -63,21 +64,16 @@ heli::Vec3 Vector(const rmt::Vector& v)
 }
 
 // The game samples buttons once per frame, but can run several physics steps.
-heli::Controls ReadControls(Vehicle* vehicle)
+heli::Controls ReadControls()
 {
-    auto* central = GetVehicleCentral();
-    auto* controller = central->GetVehicleController(central->GetVehicleId(vehicle, false));
-    if (!controller) return {};
-
-    bool wheel = false;
-    float yaw = controller->GetSteering(wheel);
-    const float buttons = controller->GetSteerRight() - controller->GetSteerLeft();
-    if (std::abs(buttons) > std::abs(yaw)) yaw = buttons;
-    const float throttle = controller->GetThrottle();
-    const float forward = std::max(controller->GetGas(), throttle);
-    const float back = std::max({controller->GetBrake(), controller->GetReverse(), -throttle});
-    return {std::clamp(forward - back, -1.f, 1.f), 0.f, std::clamp(yaw, -1.f, 1.f),
-            std::clamp(controller->GetHandBrake() - controller->GetHorn(), -1.f, 1.f)};
+    auto& hud = TouchHudSystem::GetInstance();
+    if (hud.IsTouchControlsEditModeActive()) return {};
+    if (TouchInputModeManager::GetInstance().IsGamepadMode()) return ReadFlightPad();
+    const auto touch = [&hud](TouchActionId action) { return hud.GetFlightAction(action); };
+    return FlightAxes(touch(TOUCH_ACTION_HELI_PITCH_FWD) - touch(TOUCH_ACTION_HELI_PITCH_BACK),
+        touch(TOUCH_ACTION_HELI_BANK_RIGHT) - touch(TOUCH_ACTION_HELI_BANK_LEFT),
+        touch(TOUCH_ACTION_HELI_YAW_LEFT), touch(TOUCH_ACTION_HELI_YAW_RIGHT),
+        touch(TOUCH_ACTION_HELI_COLLECTIVE_UP), touch(TOUCH_ACTION_HELI_COLLECTIVE_DOWN));
 }
 
 bool CanDamageHull(Vehicle* v)
@@ -355,7 +351,7 @@ void BeforeVehicleUpdate(Vehicle* vehicle)
         state->controls = {};
         return;
     }
-    state->controls = ReadControls(vehicle);
+    state->controls = ReadControls();
 
     vehicle->mGas = vehicle->mLastGas = vehicle->mDeltaGas = 0.f;
     vehicle->mBrake = vehicle->mReverse = vehicle->mEBrake = 0.f;

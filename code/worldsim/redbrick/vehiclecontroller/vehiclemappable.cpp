@@ -7,6 +7,30 @@
 //
 #include <worldsim/avatarmanager.h>
 
+#ifdef RAD_ANDROID
+// AVIATION: Leer los ejes del mando asignado sin modificar el mapa de los coches.
+#include <aviation/controls.hpp>
+#include <input/inputmanager.h>
+#include <worldsim/redbrick/vehicle.h>
+
+heli::Controls aviation::ReadFlightPad()
+{
+    auto* input = GetInputManager();
+    auto* avatar = GetAvatarManager()->GetAvatarForPlayer(0);
+    if (!avatar) return {};
+    const int id = avatar->GetControllerId();
+    if (id < 0 || id >= Input::MaxControllers) return {};
+    const auto* pad = input->GetController(id);
+    if (!pad || !pad->IsConnected()) return {};
+    const auto read = [pad](const char* name) {
+        const int index = pad->GetIdByName(name);
+        return index < 0 ? 0.f : pad->GetInputValue(index);
+    };
+    return FlightAxes(read("LeftStickY"), read("LeftStickX"), read("Black"), read("White"),
+                      read("RightTrigger"), read("LeftTrigger"));
+}
+#endif
+
 #ifdef RAD_PC
 #include <gameflow/gameflow.h>
 #include <contexts/context.h>
@@ -73,6 +97,10 @@ void VehicleMappable::OnButtonDown( int controllerId, int buttonId, const IButto
         }
     case Horn:
         {
+#ifdef RAD_ANDROID
+            // AVIATION: R1 controla la guinada.
+            if (GetController() && GetController()->GetVehicle() && GetController()->GetVehicle()->mIsHelicopter) break;
+#endif
             GetWorldPhysicsManager()->ToggleTimerState();
         }
     default:

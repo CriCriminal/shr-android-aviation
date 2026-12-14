@@ -297,6 +297,9 @@ float HumanVehicleController::GetHandBrake( void ) const
 
 float HumanVehicleController::GetHorn( void ) const
 {
+#ifdef RAD_ANDROID
+    if (GetVehicle() && GetVehicle()->mIsHelicopter) return 0.f; // AVIATION: Reservar R1.
+#endif
 #ifdef RAD_PS2
     float value = mpMappable->GetButton( VehicleMappable::Horn )->GetValue();
 

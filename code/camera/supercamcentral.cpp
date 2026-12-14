@@ -655,6 +655,13 @@ void SuperCamCentral::Update( unsigned int milliseconds, bool isFirstSubstep )
         }
 
     #if defined(RAD_ANDROID)
+        // AVIATION: Reservar L1 sin bloquear el boton tactil de camara.
+        if (cameraTogglePressed && mTarget && mTarget->IsCar())
+        {
+            Vehicle* car = GetGameplayManager()->GetCurrentVehicle();
+            if (car && car == mTarget && car->mIsHelicopter && car->IsUserDrivingCar())
+                cameraTogglePressed = false;
+        }
         if ( TouchCameraController::GetInstance().ConsumeCameraToggleRequest() )
         {
             cameraTogglePressed = true;

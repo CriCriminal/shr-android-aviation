@@ -94,6 +94,16 @@ enum TouchHudControlId
     TOUCH_HUD_CONTROL_EDITOR_RESET, //icono RESET
     TOUCH_HUD_CONTROL_EDITOR_ENTER_MINIGAME, // icono igual que entrar in-game y en menu(MoverControlesTactiles)
 
+    // AVIATION: Identificadores independientes de los coches.
+    TOUCH_HUD_CONTROL_HELI_STICK,
+    TOUCH_HUD_CONTROL_HELI_YAW_LEFT,
+    TOUCH_HUD_CONTROL_HELI_YAW_RIGHT,
+    TOUCH_HUD_CONTROL_HELI_COLLECTIVE_UP,
+    TOUCH_HUD_CONTROL_HELI_COLLECTIVE_DOWN,
+    TOUCH_HUD_CONTROL_HELI_START,
+    TOUCH_HUD_CONTROL_HELI_GET_OUT,
+    TOUCH_HUD_CONTROL_HELI_CAMERA_TOGGLE,
+    TOUCH_HUD_CONTROL_HELI_RESET,
     TOUCH_HUD_CONTROL_COUNT
 
 };
@@ -211,6 +221,7 @@ public:
     const TouchHudControlDefinition* GetControlDefinition( TouchHudControlId controlId ) const;
 
     bool IsControlPressed( TouchHudControlId controlId ) const;
+    float GetFlightAction(TouchActionId action) const; // AVIATION: Ejes tactiles independientes.
     TouchActionId GetControlAction( TouchHudControlId controlId ) const;
 
     TouchInteractionType GetCurrentInteractionType() const;
@@ -247,7 +258,7 @@ private:
     enum
     {
         MAX_ACTIVE_FINGERS = 10,
-        MAX_TOUCH_CONTROLS = 48
+        MAX_TOUCH_CONTROLS = TOUCH_HUD_CONTROL_COUNT // AVIATION: Incluir controles de vuelo.
     };
 
     TouchHudFingerState* FindFinger( TouchHudFingerId fingerId );

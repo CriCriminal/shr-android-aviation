@@ -440,6 +440,12 @@ tSprite* TouchAssetManager::GetSpriteForControl( TouchHudControlId controlId ) c
         // Vehicle
         // -------------------------------------------------------------
 
+        // AVIATION: Reutilizar el stick y las flechas del port.
+        case TOUCH_HUD_CONTROL_HELI_STICK: return GetSprite(TOUCH_ASSET_CHARACTER_JOYSTICK_BASE);
+        case TOUCH_HUD_CONTROL_HELI_YAW_LEFT: return GetSprite(TOUCH_ASSET_FRONTEND_LEFT);
+        case TOUCH_HUD_CONTROL_HELI_YAW_RIGHT: return GetSprite(TOUCH_ASSET_FRONTEND_RIGHT);
+        case TOUCH_HUD_CONTROL_HELI_COLLECTIVE_UP: return GetSprite(TOUCH_ASSET_FRONTEND_UP);
+        case TOUCH_HUD_CONTROL_HELI_COLLECTIVE_DOWN: return GetSprite(TOUCH_ASSET_FRONTEND_DOWN);
         case TOUCH_HUD_CONTROL_VEHICLE_STEER_LEFT:
         {
             // Temporary fallback until you add dedicated vehicle steering icons.
@@ -467,6 +473,7 @@ tSprite* TouchAssetManager::GetSpriteForControl( TouchHudControlId controlId ) c
             return GetSprite( TOUCH_ASSET_VEHICLE_HANDBRAKE );
         }
 
+        case TOUCH_HUD_CONTROL_HELI_GET_OUT: // AVIATION: Icono comun.
         case TOUCH_HUD_CONTROL_VEHICLE_GET_OUT:
         {
             return GetSprite( TOUCH_ASSET_VEHICLE_EXIT );
@@ -477,16 +484,19 @@ tSprite* TouchAssetManager::GetSpriteForControl( TouchHudControlId controlId ) c
             return GetSprite( TOUCH_ASSET_VEHICLE_HORN );
         }
 
+        case TOUCH_HUD_CONTROL_HELI_RESET: // AVIATION: Icono comun.
         case TOUCH_HUD_CONTROL_VEHICLE_RESET:
         {
             return GetSprite( TOUCH_ASSET_VEHICLE_RESET );
         }
 
+        case TOUCH_HUD_CONTROL_HELI_CAMERA_TOGGLE: // AVIATION: Icono comun.
         case TOUCH_HUD_CONTROL_VEHICLE_CAMERA_TOGGLE:
         {
             return GetSprite(TOUCH_ASSET_VEHICLE_CAMERA_TOGGLE);
         }
 
+        case TOUCH_HUD_CONTROL_HELI_START: // AVIATION: Icono comun.
         case TOUCH_HUD_CONTROL_VEHICLE_START:
         {
             return GetSprite( TOUCH_ASSET_FRONTEND_START );
@@ -922,6 +932,8 @@ tSprite* TouchAssetManager::GetSpriteForEditorNextLayout ( TouchEditableLayout l
             return GetSprite( TOUCH_ASSET_EDITOR_LAYOUT_2_3 );
         }
 
+        case TOUCH_EDITABLE_LAYOUT_HELICOPTER: // AVIATION: Confirmar la pagina adicional.
+            return GetSprite(TOUCH_ASSET_FRONTEND_SELECT);
         case TOUCH_EDITABLE_LAYOUT_FRONTEND:
         {
             return GetSprite( TOUCH_ASSET_EDITOR_LAYOUT_3_3 );

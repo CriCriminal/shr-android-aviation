@@ -139,3 +139,7 @@ Das Spiel wurde sowohl mit einem **DualShock 4 (PS4-Controller)** als auch mit d
 - **Kamera bewegen**: Rechter Joystick
 - **Nach hinten schauen**: Rechten Joystick nach hinten ziehen
 - **Position zurücksetzen**: Select
+<!-- // AVIATION: Controles de vuelo. -->
+## Helicóptero · Aviation
+
+Con mando físico activo, el stick izquierdo controla el cabeceo y el alabeo. R2/RT sube y L2/LT desciende. L1/LB gira a la izquierda y R1/RB a la derecha. El stick derecho mueve la cámara. Los botones superiores recuperan sus funciones habituales en los coches.
