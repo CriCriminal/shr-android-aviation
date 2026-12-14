@@ -170,3 +170,11 @@ La aparición y Barney se confirmaron en el teléfono. Falta validar la entrada 
 Pruebas locales con Clang C++17 en tests/aviation/rotors.cpp y los dos tests de fase 1. Un ensayo adicional con dobles locales de Pure3D, control, cuerpo y detección de impactos comprobó jerarquía, fundido, restauración de matriz, rotura y persistencia al bajar, protección de reparación, ocultación y restauración de colisión. Falta validación del render y las colisiones en Android.
 
 Prueba del lote en Android. Subir a redheli, esperar algo más de cinco segundos antes de despegar y comprobar el fundido al volar. Aterrizar y bajar para ver la parada progresiva. En otra prueba, rozar un edificio con las palas y recoger una llave inglesa para verificar reparación. El perfil táctil específico, el sonido de rotor y la cámara de seguimiento corresponden a fases 4, 5 y 6.
+
+<!-- // AVIATION: Revisión previa del despegue junto a la Casa Dorada. -->
+## Fase 3 · Protección y espacio de despegue
+
+En la #15 se puede subir pero las palas se rompen al arrancar. CreateFreeCar en parkedcarmanager.cpp usa el punto del coche y SetInitialPositionGroundOffsetAutoAdjust suma la altura de reposo. IntersectManager::FindIntersection permite buscar suelo y normal. IntersectionList::FillIntersectionListStatics incluye vallas que TestIntersectionStatics proyecta en 2D. No conviene confiar solo en subir unos metros.
+CheckRotorStrikes en aviation.cpp rompe el rotor desde 0,27 rpm normalizadas sin comprobar vuelo, velocidad ni salud. El daño del casco y los golpes del vehículo pasan por Vehicle::TriggerDamage en vehicle.cpp. Reducir allí una sola vez, antes de calcular el límite de vida. Conservar el punto original si no hay suelo despejado y proteger el ascenso vertical incluso en ese caso.
+
+Prueba local con dobles de terreno, muro y vehículo. Se conservó el origen sin suelo válido, se encontró una diagonal libre al bloquear el frente y se pudo despegar verticalmente en contacto continuo. Se comprobó el factor 0,01 y la rotura a 18 m/s con menos del 10 % de salud. Pendiente probar en la mansión real.

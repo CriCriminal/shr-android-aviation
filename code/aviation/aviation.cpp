@@ -23,6 +23,7 @@
 #include <worldsim/redbrick/geometryvehicle.h>
 #include <worldsim/coins/sparkle.h>
 #include <ai/actor/intersectionlist.h>
+#include <render/IntersectManager/IntersectManager.h>
 #include <cheats/cheatinputsystem.h>
 
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "SimpsonsHitAndRun", __VA_ARGS__)
@@ -134,6 +135,9 @@ void CheckRotorStrikes(Aircraft& state, float seconds, const rmt::Vector& veloci
         state.repairGrace -= seconds;
         return;
     }
+    // Ignore stationary contact, vertical takeoff and slow manoeuvres near walls.
+    const float speedSq = velocity.x * velocity.x + velocity.z * velocity.z;
+    if (!state.flight.IsFlying() || !v->mAirBorn || speedSq < 4.f) return;
     state.strikeTimer += seconds;
     if (state.strikeTimer < .085f) return;
     state.strikeTimer = 0.f;
@@ -162,6 +166,12 @@ void CheckRotorStrikes(Aircraft& state, float seconds, const rmt::Vector& veloci
             end.Transform(v->mTransform);
             rmt::Vector impact;
             if (!rays.TestIntersectionStatics(center, end, &impact)) continue;
+            // An intact aircraft can brush a wall without losing lift. Limit repeated hits.
+            if (speedSq < 144.f || v->mHitPoints > .10f * v->mDesignerParams.mHitPoints) {
+                DamageHull(v, heli::RotorStrikeDamageFraction(i != 0, rotor.rpm));
+                state.strikeTimer = -.915f;
+                return;
+            }
             rotor.broken = true;
             state.impactYaw -= i ? 2.45f : 3.25f;
             state.impactPitch -= i ? 1.7f : .35f;
@@ -243,6 +253,57 @@ void RepairAircraft(Vehicle* vehicle)
         UpdateWreck(*state);
         SyncEngineDamage(vehicle);
     }
+}
+
+void FindTakeoffSpot(Vehicle* vehicle, rmt::Vector& position, float facing)
+{
+    // Search only at spawn. Keep the original locator intact for other vehicles.
+    std::array<RotorLayout, 2> layout{};
+    float radius = 6.f;
+    if (vehicle->mGeometryVehicle && ReadRotorLayout(vehicle->mGeometryVehicle->GetP3DPose(), layout)) {
+        radius = 0.f;
+        for (const auto& rotor : layout)
+            radius = std::max(radius, std::hypot(rotor.pivot.x, rotor.pivot.z) + rotor.radius + .5f);
+    }
+    IntersectionList rays;
+    rmt::Vector start = position, hit;
+    start.y += 1.f;
+    constexpr float angleStep = 3.14159265f / 4.f;
+    for (float distance : {5.f, 9.f, 13.f}) {
+        for (int i = 0; i < 8; ++i) {
+            const float angle = facing + i * angleStep;
+            rmt::Vector probe = position, ground, normal;
+            probe.x += distance * std::sin(angle);
+            probe.z += distance * std::cos(angle);
+            probe.y += 2.f;
+            bool found = false;
+            GetIntersectManager()->FindIntersection(probe, found, normal, ground);
+            if (!found || normal.y < .95f || std::abs(ground.y - position.y) > 1.5f) continue;
+            probe.y = ground.y + 1.f;
+            rays.FillIntersectionListStatics(probe, std::max(distance, radius) + 1.f);
+            if (rays.TestIntersectionStatics(start, probe, &hit)) continue;
+            bool clear = true;
+            for (int ray = 0; ray < 16 && clear; ++ray) {
+                const float phase = ray * angleStep * .5f;
+                for (float height : {1.f, 3.f}) {
+                    probe.y = ground.y + height;
+                    rmt::Vector end = probe;
+                    end.x += radius * std::sin(phase);
+                    end.z += radius * std::cos(phase);
+                    if (rays.TestIntersectionStatics(probe, end, &hit)) {
+                        clear = false;
+                        break;
+                    }
+                }
+            }
+            if (!clear) continue;
+            probe.y = ground.y;
+            position = probe;
+            LOGI("Aviation takeoff spot offset=%.1f", distance);
+            return;
+        }
+    }
+    LOGI("Aviation takeoff spot: protected original locator");
 }
 
 bool HasHelicopterFiles()

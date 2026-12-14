@@ -1,11 +1,14 @@
 #pragma once
 
+namespace RadicalMathLibrary { class Vector; }
 class Vehicle;
 class tCompositeDrawable;
 
 namespace aviation {
 #ifdef RAD_ANDROID
 bool HasHelicopterFiles();
+void FindTakeoffSpot(Vehicle* vehicle, RadicalMathLibrary::Vector& position, float facing);
+inline float ReducedDamage(float damage) { return damage > 0.f ? damage * .01f : damage; }
 void DisplayRotors(Vehicle* vehicle, tCompositeDrawable* model);
 void RepairAircraft(Vehicle* vehicle);
 void RecordImpact(Vehicle* vehicle, float impulseSpeed, float closingSpeed, bool landing);

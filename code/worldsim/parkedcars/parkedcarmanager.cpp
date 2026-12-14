@@ -944,6 +944,9 @@ void ParkedCarManager::CreateFreeCar()
     }
 
     // termina nuevo fragmento
+#ifdef RAD_ANDROID
+    if (car->mIsHelicopter) aviation::FindTakeoffSpot(car, location, facing); // AVIATION: Dejar espacio para las palas.
+#endif
     car->SetInitialPositionGroundOffsetAutoAdjust( &location );
 
     car->SetResetFacingInRadians( mFreeCarLocator->GetRotation() );

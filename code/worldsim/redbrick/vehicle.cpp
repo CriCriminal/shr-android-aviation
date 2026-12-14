@@ -6071,6 +6071,9 @@ float Vehicle::GetVehicleLifePercentage(float testvalue)
 //=============================================================================
 float Vehicle::TriggerDamage(float amount, bool clamp)
 {
+#ifdef RAD_ANDROID
+    if (mIsHelicopter) amount = aviation::ReducedDamage(amount); // AVIATION: Aplicar el blindaje una sola vez.
+#endif
     
     // TODO - disable some updating stuff - like locomotive shit, if 
     // we are destroyed
