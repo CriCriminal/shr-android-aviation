@@ -209,3 +209,10 @@ Aviation/src/rotor_audio.hpp define RotorMixer independiente de Windows hasta la
 radsound/src/hal/win32/system.cpp crea el contexto OpenAL actual. En game.cpp el bucle de Android ya suspende el dispositivo al minimizar y actualiza SoundManager aun en pausa. GetSfxVolume y GetMasterVolume devuelven cero en silencio. Usar una fuente independiente para el jugador, cargar solo al encender y continuar sin sonido si los archivos faltan. Empaquetar los WAV por separado del repositorio.
 
 Prueba de audio con los WAV reales, cabeceras de OpenAL Soft y una cola simulada. Pasaron arranque, bucles, volumen, pausa, reanudación, recuperación tras vaciar la cola y parada. El lector admitió un chunk JUNK impar con relleno y rechazó un WAV truncado, uno mono y archivos ausentes. La escucha en el teléfono queda pendiente.
+
+<!-- // AVIATION: Revisión previa a la guía de la fase 8. -->
+## Guía y revisión de archivos
+
+Revisados README.md del port, LICENSE y ASSETS.md de Aviation. El aviso MIT local coincide con el original y solo cubre el código y los scripts de Aviation. El port no incluye una licencia general en la raíz de la revisión consultada. La comparación con upstream/master identificó 54 archivos modificados o añadidos, sin modelos, WAV, APK ni claves. Los archivos externos al módulo llevan la marca de integración. Pendientes firma estable, pruebas físicas y rendimiento.
+
+Con el HUD y TouchControlsConfigurationManager reales, usando rutas locales simuladas de Android, se guardó el tamaño y posición del joystick, se reinició el gestor y se recuperaron los valores. Al restaurar solo el perfil del helicóptero se conservó el desplazamiento personalizado del coche.
